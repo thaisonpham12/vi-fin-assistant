@@ -1,0 +1,73 @@
+[project]
+name = "vi-fin-assistant"
+version = "0.1.0"
+description = "Vietnamese Multimodal Financial Assistant: receipt extraction, RAG, agent, evaluation, serving."
+readme = "README.md"
+requires-python = ">=3.11,<3.12"
+dependencies = [
+    "datasets>=2.20",
+    "huggingface-hub>=0.24",
+    "numpy>=1.26",
+    "pillow>=10.0",  # decode ảnh khi tải/xem dataset receipt
+    "pydantic>=2.7",
+    "pyyaml>=6.0",
+    "python-dotenv>=1.0",
+]
+
+[project.optional-dependencies]
+# Receipt extraction (VLM fine-tune bằng LoRA) — train trên Kaggle/Colab T4
+vision = [
+    "torch>=2.3",
+    "transformers>=4.44",
+    "peft>=0.12",
+    "accelerate>=0.33",
+    "pillow>=10.0",
+]
+# Hybrid retrieval: BM25 + bge-m3 + FAISS
+rag = [
+    "sentence-transformers>=3.0",
+    "rank-bm25>=0.2.2",
+    "faiss-cpu>=1.8",
+]
+# Agent orchestration
+agent = [
+    "langgraph>=0.2",
+]
+# Evaluation
+eval = [
+    "ragas>=0.2",
+]
+# Serving: fastapi chạy mọi nơi; vllm chỉ cài trên Linux (Kaggle/Colab/WSL2)
+serve = [
+    "fastapi>=0.111",
+    "uvicorn[standard]>=0.30",
+    "vllm>=0.6; sys_platform == 'linux'",
+]
+# Mọi thứ chạy được trên máy Windows/CPU local
+local = ["vi-fin-assistant[vision,rag,agent,eval]", "fastapi>=0.111", "uvicorn[standard]>=0.30"]
+
+[dependency-groups]
+dev = [
+    "pytest>=8.0",
+    "ruff>=0.5",
+]
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/vision", "src/rag", "src/agent", "src/eval", "src/serving"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["src"]
+addopts = "-q"
+
+[tool.ruff]
+line-length = 100
+target-version = "py311"
+src = ["src", "tests", "scripts"]
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B"]

@@ -1,0 +1,18 @@
+# Cấu hình dataset cho scripts/download_data.py
+output_dir: data
+datasets:
+  receipt:
+    # Bộ gốc 5CD-AI/Viet-Receipt-VQA trả 404 (private/đã xóa) từ 2026-12-04.
+    # Thay thế đã được duyệt: bản sao không chính thức, KHÔNG có license/dataset card.
+    hf_id: Tuan1704/vietnam_receipt_combined
+    config: null
+    split: null
+    gated: false
+    # Chỉ giữ hóa đơn có nhãn khóa tiếng Việt (bỏ ~2k dòng invoice khóa tiếng Anh)
+    filter: vi_receipt
+    rename: {combined_data: extractions}
+  legal_qa:
+    hf_id: thangvip/vietnamese-legal-qa
+    config: null
+    split: null
+    gated: false

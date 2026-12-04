@@ -1,0 +1,35 @@
+# Ánh xạ khóa nhãn thô (Tuan1704/vietnam_receipt_combined) -> schema chuẩn (src/vision/schema.py).
+# Chỉ đổi TÊN trường, không sửa GIÁ TRỊ nhãn.
+# - Khóa thô được chuẩn hóa trước khi tra: NFC, bỏ hậu tố số (" 2"), thống nhất vị trí dấu (hoá -> hóa).
+# - Mỗi trường có danh sách khóa theo THỨ TỰ ƯU TIÊN: khóa đầu tiên có mặt thắng.
+# - Khóa không có trong bảng bị bỏ qua (Thu ngân, Mã hàng, Quầy, Fax, điểm tích lũy, ...).
+# Xây từ top-70 khóa gốc (độ phủ 82.7% số lần xuất hiện), 2026-12-04.
+
+fields:
+  store_name: [Tên cửa hàng, Tên quán]
+  address: [Địa chỉ]
+  phone: [Số điện thoại, Hotline]
+  date: [Ngày bán, Ngày, Thời gian]      # "Thời gian" có thể chứa cả ngày + giờ -> tách khi parse
+  time: [Giờ bán, Giờ, Thời gian]
+  invoice_no: [Số hóa đơn, Số GD]
+  # Tổng phải trả ưu tiên trước tổng tiền hàng (trước chiết khấu)
+  total: [Tổng tiền phải thanh toán, Tổng tiền phải trả, Tổng số thanh toán, Tổng cộng, Tổng tiền]
+  subtotal: [Tổng tiền hàng]
+  discount: [Tổng tiền giảm, Chiết khấu, Chiết khấu bán hàng, CK]
+  # Lưu ý: ở VinMart "Tiền khách trả" = số phải trả, "Tiền mặt" = tiền khách đưa
+  # -> ưu tiên "Tiền mặt"/"Tiền khách đưa". Mâu thuẫn còn lại sẽ bị label_quality gắn cờ.
+  paid: [Tiền mặt, Tiền khách đưa, Tiền khách trả]
+  change: [Tiền trả lại, Tiền thừa]
+
+# Trường của từng mặt hàng. Mặt hàng được gom từ:
+#   1) list dict dưới khóa "Mặt hàng" (khóa con: Tên, Số lượng, Đơn giá, Thành tiền)
+#   2) khóa phẳng có hậu tố số: "Tên hàng 1", "Số lượng 1", ... -> mặt hàng #1
+#   3) khóa phẳng không hậu tố -> một mặt hàng duy nhất
+item_fields:
+  name: [Tên, Tên hàng, Tên sản phẩm, Tên món, Tên mặt hàng, Sản phẩm, Mặt hàng]
+  quantity: [Số lượng, Số lượng sản phẩm, Số lượng món, Số lượng hàng]
+  unit_price: [Đơn giá, Đơn giá sản phẩm, Đơn giá món, Đơn giá hàng, Giá bán, Giá sản phẩm, Giá]
+  amount: [Thành tiền, Thành tiền sản phẩm, Thành tiền món, Thành tiền hàng]
+
+# Khóa mơ hồ, cố ý KHÔNG ánh xạ (ghi lại để không bị thêm nhầm):
+ambiguous: [Tổng số, Tổng số lượng, Số lượng mặt hàng, Số tham chiếu, Giá đăng ký]
