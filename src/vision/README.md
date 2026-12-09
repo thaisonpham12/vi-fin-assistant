@@ -33,11 +33,18 @@ Cờ (loại khỏi clean): người gán chỉ gán chữ khóa không gán s�
 ảnh trùng được gán nhãn khác nhau (`conflict`), số dính chữ do OCR.
 
 ## Metric
-| Model | ANLS (RVQA test) | EM (RVQA test) | Field F1 full | Field F1 clean | Latency (s/câu) |
-|---|---|---|---|---|---|
-| Zero-shot | | | | | |
-| LoRA | | | | | |
-| LiGT (bài báo IJDAR 2025) | | | — | — | — |
+ReceiptVQA test, mode `official` (so được với bài báo); mode `vi` ghi trong `results/`.
+
+| Model | Đầu vào | ANLS | F1 | Accuracy | Field F1 full | Field F1 clean | Latency (s/câu) |
+|---|---|---|---|---|---|---|---|
+| Qwen2-VL-2B zero-shot | ảnh | | | | | | |
+| Qwen2-VL-2B + LoRA | ảnh | | | | | | |
+| LiGT large (bài báo, Table 5) | Google OCR + bố cục | 78,64 | 68,09 | 63,02 | — | — | — |
+| ViT5+U base (bài báo, Table 5) | OCR + bố cục + ảnh | 78,98 | 67,89 | 62,46 | — | — | — |
+| MATCHED_OCR (giới hạn trên của hướng OCR) | | 76,77 | 76,72 | 76,77 | — | — | — |
+
+Ghi chú: mọi mô hình trong bài báo đọc chữ qua Google OCR; giới hạn trên MATCHED_OCR cho thấy
+khoảng 23% đáp án không khớp được với OCR. VLM đọc thẳng ảnh không bị giới hạn này.
 
 ## Ablation
 | Thay đổi | ANLS | Field F1 | Ghi chú |

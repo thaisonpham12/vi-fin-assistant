@@ -59,7 +59,8 @@ ragas, vllm, fastapi, pytest.
 - Không đưa nội dung trích từ dataset lên git (MC-OCR chỉ cho nghiên cứu, cấm phân
   phối lại): kể cả tên file ảnh, danh sách split, chuỗi nhãn mẫu trong test/docstring/
   README. Test dùng giá trị tự đặt cùng định dạng. Mọi file suy ra từ dataset ghi vào
-  data/processed/. Trước khi push: kiểm tra diff không chứa chuỗi chép từ dataset.
+  data/processed/. Pre-push hook (scripts/check_no_data_leak.py) chặn tự động:
+  bật bằng `git config core.hooksPath .githooks`; không bao giờ dùng --no-verify.
 - Type hints + docstring ngắn; chạy `ruff` và `pytest` trước khi commit
 - Mỗi module có README riêng ghi metric và bảng ablation
 

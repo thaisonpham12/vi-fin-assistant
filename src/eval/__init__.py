@@ -1,5 +1,27 @@
-"""Eval module: metric cho extraction, retrieval và generation."""
+"""Eval module: metric cho VQA, trường hóa đơn, retrieval và generation."""
 
-from eval.metrics import field_f1, recall_at_k
+from eval.metrics import (
+    MODES,
+    FieldReport,
+    anls,
+    exact_match,
+    field_f1,
+    field_report,
+    mrr_at_k,
+    recall_at_k,
+    token_f1,
+    vqa_report,
+)
 
-__all__ = ["field_f1", "recall_at_k"]
+__all__ = [
+    "MODES",
+    "FieldReport",
+    "anls",
+    "exact_match",
+    "field_f1",
+    "field_report",
+    "mrr_at_k",
+    "recall_at_k",
+    "token_f1",
+    "vqa_report",
+]

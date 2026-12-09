@@ -19,12 +19,22 @@ Gom metric cho các module; kết quả ghi ra `results/` theo config trong `con
 
 ## VQA eval — ReceiptVQA (chính)
 Split test: 950 ảnh, 6.500 câu hỏi do người gán; đáp án là chuỗi trích từ hóa đơn.
-Metric: ANLS và exact match sau chuẩn hóa. Dev (6.426 câu) dùng chỉnh prompt; train chưa dùng.
+Train dùng để fine-tune, dev chọn checkpoint/prompt, test chỉ chạy một lần cuối.
 
-| Hệ thống | ANLS | EM |
-|---|---|---|
-| VLM trả lời trực tiếp | | |
-| VLM trích xuất -> agent | | |
+Metric (`eval.metrics.vqa_report`, thang 0–100), hai mode:
+
+| Mode | ANLS | F1 | Accuracy |
+|---|---|---|---|
+| `official` — đúng code bài báo ([LiGT_VQA/evaluation](https://github.com/phong-lt/LiGT_VQA/tree/HEAD/evaluation)) | gói `anls`: strip, lower, gộp khoảng trắng; τ = 0,5 | theo token, token chung đếm theo tập hợp; phân biệt hoa/thường | khớp tuyệt đối sau strip; phân biệt hoa/thường |
+| `vi` — chuẩn hóa tiếng Việt | + NFC, dấu thanh, bỏ dấu câu hai đầu | như bên trái, sau chuẩn hóa `vi` | như bên trái, sau chuẩn hóa `vi` |
+
+`official` để so với Table 5 của bài báo; `vi` phản ánh chất lượng thực tế (không phạt "hoá"/"hóa", hoa/thường).
+Bản `official` được kiểm chứng bằng test so với bản chép lại logic gốc trên 500 cặp chuỗi ngẫu nhiên.
+
+| Hệ thống | ANLS off. | F1 off. | Acc off. | ANLS vi | F1 vi | Acc vi |
+|---|---|---|---|---|---|---|
+| VLM trả lời trực tiếp | | | | | | |
+| VLM -> agent | | | | | | |
 
 ## VQA phụ — sinh từ nhãn MC-OCR (split test)
 Nhãn MC-OCR chỉ có 4 trường nên câu hỏi chủ yếu là tra cứu; đáp án tính bằng code.

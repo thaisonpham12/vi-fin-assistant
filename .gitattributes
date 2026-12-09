@@ -1,0 +1,2 @@
+# Hook shell phải giữ LF để chạy được trên mọi máy
+.githooks/* text eol=lf

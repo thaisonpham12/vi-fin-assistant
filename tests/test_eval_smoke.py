@@ -2,17 +2,16 @@
 
 import pytest
 
-from eval import field_f1, recall_at_k
+from eval import anls, exact_match, field_f1, field_report, mrr_at_k, recall_at_k
 from eval.label_quality import LabelCheck, check_receipt, normalize_text, parse_vnd
 from eval.receipt_qa import QuestionType, ReceiptQA, build_qa_set, generate_qa
 from vision import Receipt
 
 
-def test_metric_stubs_raise() -> None:
-    with pytest.raises(NotImplementedError):
-        field_f1({}, {})
-    with pytest.raises(NotImplementedError):
-        recall_at_k([], [], k=5)
+def test_metrics_api() -> None:
+    assert anls("a", "a") == exact_match("a", "a") == 1.0
+    assert field_f1({}, {}) == field_report([]).f1 == 0.0
+    assert recall_at_k([], [], k=5) == mrr_at_k([], [], k=5) == 0.0
 
 
 def test_label_quality_api() -> None:

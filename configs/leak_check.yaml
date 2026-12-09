@@ -1,0 +1,20 @@
+# Chặn nội dung dataset lên git (scripts/check_no_data_leak.py, chạy trong pre-push hook)
+sources:
+  mcocr:
+    zip: data/_downloads/mcocr/mcocr_public_train_test_shared_data.zip
+    csvs:
+      - mcocr_public_train_test_shared_data/mcocr_train_data/mcocr_train_df.csv
+      - mcocr_public_train_test_shared_data/mcocr_val_data/mcocr_val_sample_df.csv
+  receiptvqa:
+    zip: data/_downloads/receiptvqa/ReceiptVQA_annotations.zip
+    csv_prefix: ReceiptVQA_annotations/ReceiptVQA_
+  legal_qa:
+    dir: data/legal_qa
+# Chuỗi dataset bị coi là "đặc trưng" (không phải chữ khóa chung như "Tổng tiền:"):
+min_len: 12            # ngắn hơn thì bỏ qua
+long_len: 30           # >= long_len ký tự: luôn đặc trưng; ngắn hơn: chỉ khi có chữ số
+# Đuôi file và thư mục không bao giờ được push
+blocked_suffixes: [.jpg, .jpeg, .png, .zip, .npy, .npz, .parquet, .arrow, .jsonl]
+blocked_dirs: [data/, models/]
+# Ngoại lệ đã duyệt: sha256 của chuỗi trùng ngẫu nhiên (không ghi chữ để không lộ dữ liệu)
+allowlist: .dataleak-allow

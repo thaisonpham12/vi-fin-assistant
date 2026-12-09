@@ -1,0 +1,4 @@
+#!/bin/sh
+# Chặn push nếu có nội dung dataset (xem scripts/check_no_data_leak.py).
+# Bật: git config core.hooksPath .githooks
+exec uv run python scripts/check_no_data_leak.py --pre-push
