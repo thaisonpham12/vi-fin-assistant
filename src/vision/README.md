@@ -57,6 +57,31 @@ ReceiptVQA test, mode `official` (so được với bài báo); mode `vi` ghi tr
 Ghi chú: mọi mô hình trong bài báo đọc chữ qua Google OCR; giới hạn trên MATCHED_OCR cho thấy
 khoảng 23% đáp án không khớp được với OCR. VLM đọc thẳng ảnh không bị giới hạn này.
 
+## Baseline zero-shot trên Kaggle
+`scripts/run_zero_shot.py` + `configs/zero_shot_qwen2vl.yaml`: Qwen2-VL-2B không fine-tune, chạy
+trên dev (mặc định 100 ảnh, khoảng 680 câu), quét `max_pixels` để chọn độ phân giải cho LoRA.
+
+1. Upload `rotated_images.zip` và `ReceiptVQA_annotations.zip` lên **Kaggle Dataset ở chế độ
+   Private** (license CC BY-NC-SA; không public lại). Kaggle tự giải nén zip, và bộ đọc hỗ trợ
+   cả zip lẫn thư mục.
+2. Notebook: Accelerator **GPU T4**, Internet bật, Add Input là dataset trên.
+3. Các cell:
+   ```
+   !git clone https://github.com/thaisonpham12/vi-fin-assistant.git
+   %cd vi-fin-assistant
+   !pip install -q -U "transformers>=4.45" accelerate
+   # chạy thử 5 ảnh trước
+   !python scripts/run_zero_shot.py --data-root /kaggle/input/<tên-dataset> --limit-images 5 --max-pixels 401408
+   !python scripts/run_zero_shot.py --data-root /kaggle/input/<tên-dataset> --pred-dir /kaggle/working/preds
+   ```
+4. Tải về `results/zero_shot_qwen2vl_2b/metrics_dev_*.json` (chỉ số tổng hợp) rồi commit.
+   Không tải `preds/` vào repo: file đó chứa câu hỏi và đáp án của dataset.
+
+Lưu ý:
+- fp16 trên T4: nếu `empty_predictions` cao hoặc ra ký tự rác, chạy lại với `--dtype float32`.
+- Gặp OOM ở `max_pixels` lớn thì giảm `--batch-size`.
+- Script từ chối `--split test` nếu không có `--allow-test`; test chỉ chạy cho báo cáo cuối.
+
 ## Ablation
 | Thay đổi | ANLS | Field F1 | Ghi chú |
 |---|---|---|---|

@@ -72,7 +72,7 @@ def test_load_samples_unique_keys_and_strip(zips: tuple[Path, Path]) -> None:
 def test_image_zip_resolves_by_id_and_loads_rgb(zips: tuple[Path, Path]) -> None:
     _, images = zips
     iz = ImageZip(images)
-    assert iz.resolve("00090002.jpeg", 90002) == "images/00090002.jpg"
+    assert iz.resolve("00090002.jpeg", 90002) == "00090002.jpg"
     assert iz.resolve("00090077.jpg", 90077) is None
     img = iz.load("00090001.jpg", 90001)
     assert img.mode == "RGB" and img.size == (40, 80)
@@ -127,3 +127,55 @@ def test_check_integrity(zips: tuple[Path, Path]) -> None:
     assert rep.unlabeled == ["00090009.jpg"]
     assert rep.overlapping_images == 0
     assert rep.ok
+
+
+@pytest.fixture
+def extracted(zips: tuple[Path, Path], tmp_path: Path) -> Path:
+    """Giống Kaggle: zip đã bị giải nén thành thư mục, lồng nhiều cấp."""
+    ann, images = zips
+    root = tmp_path / "kaggle_input" / "receiptvqa"
+    with zipfile.ZipFile(ann) as zf:
+        zf.extractall(root / "ReceiptVQA_annotations")
+    with zipfile.ZipFile(images) as zf:
+        zf.extractall(root / "rotated_images")
+    return root
+
+
+def test_directory_mode_matches_zip_mode(zips: tuple[Path, Path], extracted: Path) -> None:
+    from vision.data import locate_receiptvqa
+
+    cfg = locate_receiptvqa(extracted)
+    assert Path(cfg["annotations_zip"]).is_dir() and Path(cfg["images_zip"]).is_dir()
+    ds_dir = ReceiptVQADataset.from_config(cfg, "train")
+    ds_zip = ReceiptVQADataset(*zips, "train")
+    assert [s.key for s in ds_dir.samples] == [s.key for s in ds_zip.samples]
+    assert ds_dir[2]["image"].getpixel((5, 5)) == ds_zip[2]["image"].getpixel((5, 5))
+    rep = check_integrity(cfg["annotations_zip"], cfg["images_zip"])
+    assert rep.ok and rep.resolved_by_id == ["00090002.jpeg"]
+
+
+def test_locate_prefers_zip_and_errors_when_missing(
+    zips: tuple[Path, Path], tmp_path: Path
+) -> None:
+    from vision.data import locate_receiptvqa
+
+    ann, images = zips
+    root = tmp_path / "with_zips"
+    root.mkdir()
+    (root / "ReceiptVQA_annotations.zip").write_bytes(ann.read_bytes())
+    (root / "rotated_images.zip").write_bytes(images.read_bytes())
+    cfg = locate_receiptvqa(root)
+    assert cfg["annotations_zip"].endswith(".zip") and cfg["images_zip"].endswith(".zip")
+    with pytest.raises(FileNotFoundError):
+        locate_receiptvqa(tmp_path / "empty_dir_that_does_not_exist")
+
+
+def test_fit_pixels() -> None:
+    from vision.data import fit_pixels
+
+    big = Image.new("RGB", (1000, 2000))
+    small = fit_pixels(big, 500_000)
+    assert small.size[0] * small.size[1] <= 500_000
+    assert abs(small.size[1] / small.size[0] - 2.0) < 0.01  # giữ tỉ lệ
+    tiny = Image.new("RGB", (10, 10))
+    assert fit_pixels(tiny, 500_000) is tiny

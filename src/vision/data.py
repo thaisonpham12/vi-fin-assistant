@@ -31,7 +31,9 @@ __all__ = [
     "ReceiptVQADataset",
     "VQASample",
     "check_integrity",
+    "fit_pixels",
     "load_samples",
+    "locate_receiptvqa",
 ]
 
 SPLITS = ("train", "dev", "test")
@@ -52,14 +54,25 @@ class VQASample:
     answer: str
 
 
+def _read_split_csv(annotations: Path, split: str, csv_prefix: str) -> str:
+    """Nội dung CSV của một split, từ zip nhãn hoặc thư mục đã giải nén (vd Kaggle)."""
+    if annotations.is_dir():
+        name = f"{Path(csv_prefix).name}{split}.csv"
+        found = sorted(annotations.rglob(name))
+        if not found:
+            raise FileNotFoundError(f"Không thấy {name} trong {annotations}")
+        return found[0].read_text(encoding="utf-8-sig")
+    with zipfile.ZipFile(annotations) as zf:
+        return zf.read(f"{csv_prefix}{split}.csv").decode("utf-8-sig")
+
+
 def load_samples(
-    annotations_zip: str | Path, split: str, csv_prefix: str = DEFAULT_CSV_PREFIX
+    annotations: str | Path, split: str, csv_prefix: str = DEFAULT_CSV_PREFIX
 ) -> list[VQASample]:
-    """Đọc toàn bộ câu hỏi của một split từ zip nhãn (không giải nén)."""
+    """Đọc toàn bộ câu hỏi của một split (từ zip nhãn hoặc thư mục đã giải nén)."""
     if split not in SPLITS:
         raise ValueError(f"split phải thuộc {SPLITS}, nhận '{split}'")
-    with zipfile.ZipFile(annotations_zip) as zf:
-        raw = zf.read(f"{csv_prefix}{split}.csv").decode("utf-8-sig")
+    raw = _read_split_csv(Path(annotations), split, csv_prefix)
     return [
         VQASample(
             key=f"{split}/{i}",
@@ -74,61 +87,76 @@ def load_samples(
     ]
 
 
+IMAGE_EXTS = (".jpg", ".jpeg", ".png")
+
+
 class ImageZip:
-    """Đọc ảnh từ zip theo yêu cầu; mở ZipFile lười, mỗi process một handle."""
+    """Đọc ảnh theo yêu cầu từ zip hoặc từ thư mục đã giải nén (Kaggle tự giải nén zip).
+
+    Zip: mở ZipFile lười, mỗi process một handle. Thư mục: tìm ảnh đệ quy, bỏ qua `prefix`.
+    """
 
     def __init__(self, path: str | Path, prefix: str = DEFAULT_IMAGE_PREFIX) -> None:
-        """`prefix`: thư mục chứa ảnh bên trong zip."""
+        """`prefix`: thư mục chứa ảnh bên trong zip (không dùng khi `path` là thư mục)."""
         self.path = Path(path)
         self.prefix = prefix
         self._zf: zipfile.ZipFile | None = None
         self._pid: int | None = None
-        self._names: dict[str, str] | None = None  # tên file -> entry
-        self._by_stem: dict[str, str] | None = None  # số hiệu ảnh -> entry
+        self._names: dict[str, str] | None = None  # tên file -> entry zip hoặc đường dẫn
+        self._by_stem: dict[str, str] | None = None  # số hiệu ảnh -> tên file
 
-    def _open(self) -> zipfile.ZipFile:
-        if self._zf is None or self._pid != os.getpid():
+    def _index(self) -> None:
+        if self._names is not None and (self.path.is_dir() or self._pid == os.getpid()):
+            return
+        if self.path.is_dir():
+            files = [p for p in self.path.rglob("*") if p.suffix.lower() in IMAGE_EXTS]
+            self._names = {p.name: str(p) for p in files}
+        else:
             self._zf = zipfile.ZipFile(self.path)
             self._pid = os.getpid()
-            entries = [
-                n for n in self._zf.namelist() if n.startswith(self.prefix) and not n.endswith("/")
-            ]
-            self._names = {n.removeprefix(self.prefix): n for n in entries}
-            self._by_stem = {
-                n.removeprefix(self.prefix).rsplit(".", 1)[0].lstrip("0"): n for n in entries
+            self._names = {
+                n.removeprefix(self.prefix): n
+                for n in self._zf.namelist()
+                if n.startswith(self.prefix) and n.lower().endswith(IMAGE_EXTS)
             }
-        return self._zf
+        self._by_stem = {n.rsplit(".", 1)[0].lstrip("0"): n for n in self._names}
 
     def resolve(self, filename: str, image_id: int | None = None) -> str | None:
-        """Entry trong zip cho một ảnh: khớp tên trước, không có thì khớp theo số hiệu."""
-        self._open()
+        """Tên file ảnh trong kho: khớp tên trước, không có thì khớp theo số hiệu."""
+        self._index()
         assert self._names is not None and self._by_stem is not None
         if filename in self._names:
-            return self._names[filename]
+            return filename
         stem = str(image_id) if image_id is not None else filename.rsplit(".", 1)[0]
         return self._by_stem.get(stem.lstrip("0"))
 
     def names(self) -> list[str]:
-        """Tên file mọi ảnh trong zip (bỏ prefix)."""
-        self._open()
+        """Tên file mọi ảnh trong kho."""
+        self._index()
         assert self._names is not None
         return list(self._names)
 
     def load(self, filename: str, image_id: int | None = None) -> Image.Image:
         """Mở ảnh RGB (đã áp EXIF orientation nếu có); thiếu ảnh -> KeyError."""
-        entry = self.resolve(filename, image_id)
-        if entry is None:
+        name = self.resolve(filename, image_id)
+        if name is None:
             raise KeyError(f"Không có ảnh '{filename}' trong {self.path.name}")
-        with self._open().open(entry) as f:
-            img = Image.open(f)
+        assert self._names is not None
+        locator = self._names[name]
+        if self._zf is None:
+            img = Image.open(locator)
             img.load()
+        else:
+            with self._zf.open(locator) as f:
+                img = Image.open(f)
+                img.load()
         return ImageOps.exif_transpose(img).convert("RGB")
 
     def close(self) -> None:
         """Đóng handle zip (nếu đang mở)."""
         if self._zf is not None:
             self._zf.close()
-        self._zf = self._pid = None
+        self._zf = self._pid = self._names = self._by_stem = None
 
     def __getstate__(self) -> dict[str, Any]:
         # không pickle handle zip: worker DataLoader tự mở lại
@@ -235,12 +263,12 @@ def check_integrity(
         n_samples[split] = len(samples)
         split_images[split] = {s.image_id for s in samples}
         for s in samples:
-            entry = images.resolve(s.filename, s.image_id)
-            if entry is None:
+            name = images.resolve(s.filename, s.image_id)
+            if name is None:
                 missing.add(s.filename)
                 continue
-            used.add(entry.removeprefix(images_prefix))
-            if entry.removeprefix(images_prefix) != s.filename:
+            used.add(name)
+            if name != s.filename:
                 by_id.add(s.filename)
     all_ids = [i for ids in split_images.values() for i in ids]
     report = IntegrityReport(
@@ -253,3 +281,46 @@ def check_integrity(
     )
     images.close()
     return report
+
+
+def locate_receiptvqa(root: str | Path) -> dict[str, str]:
+    """Tìm nhãn và ảnh ReceiptVQA dưới `root` (zip hoặc thư mục đã giải nén, vd /kaggle/input).
+
+    Trả dict cùng khóa với mục `data` của config: annotations_zip, images_zip, images_prefix.
+    Ưu tiên zip gốc; không có thì dùng thư mục chứa CSV / thư mục có nhiều ảnh nhất.
+    """
+    root = Path(root)
+    ann_zip = next(iter(sorted(root.rglob("ReceiptVQA_annotations.zip"))), None)
+    if ann_zip is not None:
+        annotations = ann_zip
+    else:
+        csv_path = next(iter(sorted(root.rglob("ReceiptVQA_dev.csv"))), None)
+        if csv_path is None:
+            raise FileNotFoundError(f"Không thấy nhãn ReceiptVQA dưới {root}")
+        annotations = csv_path.parent
+    img_zip = next(iter(sorted(root.rglob("rotated_images.zip"))), None)
+    if img_zip is not None:
+        images = img_zip
+    else:
+        counts: dict[Path, int] = {}
+        for p in root.rglob("*"):
+            if p.suffix.lower() in IMAGE_EXTS:
+                counts[p.parent] = counts.get(p.parent, 0) + 1
+        if not counts:
+            raise FileNotFoundError(f"Không thấy ảnh ReceiptVQA dưới {root}")
+        images = max(counts, key=lambda d: counts[d])
+    return {
+        "annotations_zip": str(annotations),
+        "images_zip": str(images),
+        "images_prefix": DEFAULT_IMAGE_PREFIX,
+    }
+
+
+def fit_pixels(image: Image.Image, max_pixels: int) -> Image.Image:
+    """Thu nhỏ (giữ tỉ lệ) để rộng*cao <= max_pixels; ảnh đã đủ nhỏ thì giữ nguyên."""
+    w, h = image.size
+    if w * h <= max_pixels:
+        return image
+    scale = (max_pixels / (w * h)) ** 0.5
+    size = (max(1, int(w * scale)), max(1, int(h * scale)))
+    return image.resize(size, Image.Resampling.BICUBIC)

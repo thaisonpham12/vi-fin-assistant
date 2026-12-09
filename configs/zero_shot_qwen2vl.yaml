@@ -1,0 +1,26 @@
+# Baseline zero-shot Qwen2-VL trên ReceiptVQA (chạy trên Kaggle T4, không fine-tune).
+# Mục đích: (1) có điểm tham chiếu trước LoRA, (2) chọn max_pixels cho train/infer.
+# Chạy trên dev (test chỉ dùng cho báo cáo cuối). Kết quả tổng hợp ghi ra results/.
+experiment: zero_shot_qwen2vl_2b
+seed: 42
+
+model:
+  name: Qwen/Qwen2-VL-2B-Instruct
+  dtype: float16          # T4 không có bf16; nếu ra chuỗi rỗng/NaN thì thử float32
+  max_new_tokens: 64
+  prompt: "Dựa vào ảnh hóa đơn, trả lời câu hỏi bằng đúng chữ hoặc số in trên hóa đơn. Chỉ ghi câu trả lời, không giải thích.\nCâu hỏi: {question}"
+
+data:
+  split: dev
+  limit_images: 100       # ~680 câu hỏi; null = cả split (950 ảnh)
+
+# Ảnh được thu nhỏ (giữ tỉ lệ) về <= max_pixels trước khi đưa vào processor.
+# Bội số của 28*28 = 784 (kích thước patch sau merge của Qwen2-VL).
+max_pixels_sweep:
+  - 401408    # 512*784  ~ 0,4 MP
+  - 1003520   # 1280*784 ~ 1,0 MP (giá trị trong vision_lora.yaml)
+  - 2007040   # 2560*784 ~ 2,0 MP
+min_pixels: 200704        # 256*784
+
+batch_size: 4             # giảm nếu OOM ở max_pixels lớn
+results_dir: results/zero_shot_qwen2vl_2b   # chỉ số tổng hợp — được commit
