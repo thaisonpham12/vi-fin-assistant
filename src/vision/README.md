@@ -69,7 +69,10 @@ trên dev (mặc định 100 ảnh, khoảng 680 câu), quét `max_pixels` để
    ```
    !git clone https://github.com/thaisonpham12/vi-fin-assistant.git
    %cd vi-fin-assistant
-   !pip install -q -U "transformers>=4.45" accelerate
+   # Kaggle thường đã có transformers đủ mới; chỉ cài khi bản có sẵn < 4.45.
+   # Không dùng -U: nó kéo huggingface-hub/pillow lên bản mới, xung đột với gói khác.
+   !python -c "import transformers, torch; print(transformers.__version__, torch.__version__)"
+   # !pip install -q "transformers>=4.45,<5" accelerate
    # chạy thử 5 ảnh trước
    !python scripts/run_zero_shot.py --data-root /kaggle/input/<tên-dataset> --limit-images 5 --max-pixels 401408
    !python scripts/run_zero_shot.py --data-root /kaggle/input/<tên-dataset> --pred-dir /kaggle/working/preds
