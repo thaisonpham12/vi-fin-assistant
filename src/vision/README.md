@@ -1,29 +1,45 @@
-# vision — Receipt extraction
+# vision — Receipt VQA
 
-Dữ liệu: `Tuan1704/vietnam_receipt_combined` (đã lọc, xem README gốc). Mô hình: VLM + LoRA (train trên T4).
-Module chỉ làm trích xuất trường; câu hỏi về hóa đơn do agent trả lời trên JSON trích xuất.
+Mô hình: VLM + LoRA, fine-tune trên **ReceiptVQA** (train 7.600 ảnh / 51.886 câu hỏi), train trên T4.
+Agent gọi mô hình như tool hỏi–đáp: `ask_receipt(ảnh, câu hỏi) -> câu trả lời`.
 
-**Đầu ra:** schema chuẩn `vision.schema.Receipt` (cửa hàng, địa chỉ, SĐT, ngày, giờ, số hóa đơn,
-danh sách mặt hàng, tổng trước giảm, giảm giá, tổng, tiền khách đưa, tiền trả lại). Nhãn thô được
-chuyển về schema này qua `canonicalize()` + [configs/receipt_schema.yaml](../../configs/receipt_schema.yaml).
+## Dữ liệu
+| Tập | Dùng cho | Ảnh | Câu hỏi |
+|---|---|---|---|
+| ReceiptVQA train | fine-tune LoRA | 7.600 | 51.886 |
+| ReceiptVQA dev | chọn checkpoint / prompt | 950 | 6.426 |
+| ReceiptVQA test | báo cáo cuối (chạy một lần) | 950 | 6.500 |
 
-**Hạn chế dữ liệu:**
-- Toàn bộ ảnh đã bị resize về 512×512 grayscale. Hóa đơn vốn dọc và dài nên chữ nhỏ bị nén
-  méo, làm giảm trần độ chính xác.
-- Nhãn có lỗi OCR (xem [src/eval/README.md](../eval/README.md)).
+Ảnh đọc thẳng từ `rotated_images.zip` (đã xoay thẳng, cùng độ phân giải với ảnh gốc).
 
-## Độ phủ ánh xạ khóa
-| Phiên bản bảng | % lần xuất hiện khóa được ánh xạ | Số khóa gốc chưa ánh xạ |
+## Field F1 từ nhãn MC-OCR (chỉ đánh giá)
+Nhãn 4 trường MC-OCR gắn vào ảnh ReceiptVQA trùng (`scripts/build_mcocr_eval.py`,
+`data/processed/mcocr_eval_v1.csv`, không commit). Mô hình được hỏi lần lượt từng trường, so với nhãn:
+
+| Nhãn MC-OCR | Trường schema | Chuẩn hóa ground truth |
 |---|---|---|
-| v1 (top-70) | | |
+| SELLER | `store_name` | nối các dòng |
+| ADDRESS | `address` | nối các dòng bằng ", " |
+| TIMESTAMP | `date`, `time` | ISO `YYYY-MM-DD`, `HH:MM` |
+| TOTAL_COST | `total` | số nguyên VND |
+
+| Split | Ảnh | Clean |
+|---|---|---|
+| train (để dành cho ablation đa tác vụ) | 862 | 738 |
+| dev | 128 | 106 |
+| test | 118 | 100 |
+
+Cờ (loại khỏi clean): người gán chỉ gán chữ khóa không gán số tiền, nhiều giá trị mâu thuẫn,
+ảnh trùng được gán nhãn khác nhau (`conflict`), số dính chữ do OCR.
 
 ## Metric
-| Model | Test | Field F1 | ANLS | Exact match (total) | Latency (s/img) |
+| Model | ANLS (RVQA test) | EM (RVQA test) | Field F1 full | Field F1 clean | Latency (s/câu) |
 |---|---|---|---|---|---|
-| | full | | | | |
-| | clean | | | | |
+| Zero-shot | | | | | |
+| LoRA | | | | | |
+| LiGT (bài báo IJDAR 2025) | | | — | — | — |
 
 ## Ablation
-| Thay đổi | Field F1 | Ghi chú |
-|---|---|---|
-| | | |
+| Thay đổi | ANLS | Field F1 | Ghi chú |
+|---|---|---|---|
+| + đa tác vụ (train thêm nhãn MC-OCR) | | | |

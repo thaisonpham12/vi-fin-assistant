@@ -4,26 +4,36 @@ Gom metric cho các module; kết quả ghi ra `results/` theo config trong `con
 
 | Module | Metric | Nguồn |
 |---|---|---|
-| vision | Field F1, ANLS, EM | `eval.metrics` |
+| vision | Field F1, ANLS, EM trên `MCOCR_FIELDS` | `eval.metrics` |
 | rag | Recall@k, MRR, RAGAS | `eval.metrics.recall_at_k`, ragas |
 | agent | QA accuracy theo loại câu hỏi | `eval.receipt_qa` |
 
-## Nhãn receipt có lỗi OCR — chính sách
+## Chính sách nhãn
 1. **Không sửa tay nhãn.**
-2. **Chuẩn hóa trước khi so khớp:** Unicode NFC, khoảng trắng, chữ hoa/thường, tiền (`43.800` → 43800), ngày → ISO.
-3. **Kiểm tra nhất quán tự động** (`label_quality.check_receipt`): đơn giá × SL = thành tiền, tổng mặt hàng = tổng tiền,
-   tiền khách trả − tổng = tiền trả lại, ngày/giờ hợp lệ.
-4. **Hai tập test:** `test-full` (toàn bộ) và `test-clean` (chỉ mẫu qua kiểm tra). Train giữ nguyên mẫu nhiễu.
+2. **Chuẩn hóa trước khi so khớp** (`eval.label_quality`, `vision.textnorm`): Unicode NFC, dấu thanh,
+   khoảng trắng, chữ hoa/thường, tiền (`125,000` -> 125000), ngày -> ISO, giờ -> HH:MM.
+3. **Kiểm tra tự động** (`label_quality.check_receipt`): giá trị tiền/ngày/giờ phải parse được; các luật số học
+   (mặt hàng, tiền thừa) chỉ chạy khi nhãn có đủ trường.
+4. **Hai tập test:** `test-full` và `test-clean` (chỉ mẫu qua kiểm tra).
 5. **Metric chịu nhiễu cho trường text:** ANLS / CER bên cạnh exact match; trường số dùng exact match sau chuẩn hóa.
-6. **Audit mẫu:** xem tay ~100 hóa đơn ngẫu nhiên, đo tỉ lệ lỗi theo từng trường. Chỉ đo, không sửa.
 
-## Tỉ lệ nhiễu nhãn (audit)
-| Trường | Mẫu audit | Tỉ lệ lỗi | Loại lỗi chính |
+## VQA eval — ReceiptVQA (chính)
+Split test: 950 ảnh, 6.500 câu hỏi do người gán; đáp án là chuỗi trích từ hóa đơn.
+Metric: ANLS và exact match sau chuẩn hóa. Dev (6.426 câu) dùng chỉnh prompt; train chưa dùng.
+
+| Hệ thống | ANLS | EM |
+|---|---|---|
+| VLM trả lời trực tiếp | | |
+| VLM trích xuất -> agent | | |
+
+## VQA phụ — sinh từ nhãn MC-OCR (split test)
+Nhãn MC-OCR chỉ có 4 trường nên câu hỏi chủ yếu là tra cứu; đáp án tính bằng code.
+
+| Hệ thống | Lookup | RAG | Tổng |
 |---|---|---|---|
-| | | | |
+| VLM trả lời trực tiếp | | | |
+| VLM trích xuất -> agent | | | |
 
-## VQA eval (sinh từ nhãn, split test)
-| Hệ thống | Lookup | Arithmetic | Comparison | RAG | Tổng |
-|---|---|---|---|---|---|
-| VLM trả lời trực tiếp | | | | | |
-| VLM trích xuất → agent | | | | | |
+## Trùng ảnh giữa dataset (`eval.dedup`, `scripts/find_overlap.py`)
+dHash 256 bit, so 4 hướng xoay; ngưỡng trùng ≤ 15 bit (phân bố có khoảng trống 16–31,
+đã xem ảnh các cặp sát ngưỡng). Kết quả: `data/processed/overlap_mcocr_receiptvqa.csv` (không commit).

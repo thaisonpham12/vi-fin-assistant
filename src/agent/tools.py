@@ -5,8 +5,8 @@ from __future__ import annotations
 from typing import Any
 
 
-def extract_receipt(image: Any) -> dict[str, Any]:
-    """Tool: gọi vision module để trích xuất trường từ ảnh hóa đơn."""
+def ask_receipt(image: Any, question: str) -> str:
+    """Tool: hỏi vision module (VLM receipt VQA) một câu về ảnh hóa đơn."""
     raise NotImplementedError
 
 

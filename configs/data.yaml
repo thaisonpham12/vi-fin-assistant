@@ -1,18 +1,44 @@
 # Cấu hình dataset cho scripts/download_data.py
 output_dir: data
 datasets:
-  receipt:
-    # Bộ gốc 5CD-AI/Viet-Receipt-VQA trả 404 (private/đã xóa) từ 2026-12-04.
-    # Thay thế đã được duyệt: bản sao không chính thức, KHÔNG có license/dataset card.
-    hf_id: Tuan1704/vietnam_receipt_combined
-    config: null
-    split: null
+  mcocr:
+    # MC-OCR 2021 (RIVF 2021): chỉ dùng nhãn 4 trường (SELLER, ADDRESS, TIMESTAMP,
+    # TOTAL_COST) để đánh giá. Chỉ cho mục đích nghiên cứu: phải ký user agreement và
+    # gửi tới vndag@vietnlp.com (xem README.md trong zip).
+    # Nguồn: bản sao trên HF; file zip chỉ còn ở commit cũ nên ghim revision.
+    # Ảnh không giải nén (đã có trong ReceiptVQA; find_overlap.py đọc thẳng từ zip).
+    kind: hf_zip
+    hf_id: tqhuyen/MC_OCR2021
+    file: mcocr_public_train_test_shared_data.zip
+    revision: aa46b7b5d5  # commit 2022-12-02 còn chứa zip
+    sha256: 10c5ebc10e7b63ac84f17eab435e98442e87ab4b5e8b3d00a5c5e9b24ec59ffa
+    extract_root: mcocr_public_train_test_shared_data
+    extract_patterns: ["*.csv", "*.md", "*.json"]
     gated: false
-    # Chỉ giữ hóa đơn có nhãn khóa tiếng Việt (bỏ ~2k dòng invoice khóa tiếng Anh)
-    filter: vi_receipt
-    rename: {combined_data: extractions}
+  receiptvqa:
+    # ReceiptVQA (UIT, IJDAR 2025): 9.500 ảnh hóa đơn + 64.812 QA người gán.
+    # License CC BY-NC-SA 4.0. Tải tay từ Google Drive (link trong repo phong-lt/LiGT_VQA),
+    # đặt các zip vào data/_downloads/receiptvqa/ đúng tên dưới đây; script chỉ kiểm tra
+    # sha256 và giải nén phần nhãn. Ảnh đọc thẳng từ zip (không giải nén).
+    kind: manual
+    source: https://drive.google.com/drive/folders/1mWTKRWm0FDmw1I200ixIjFzg3ij7wcy-
+    files:
+      ReceiptVQA_annotations.zip:
+        sha256: 226f7dcc6421115da254b2809dc9ebfd138be0c2f175a9c1c12f7a46ae6127ea
+        extract: true
+      rotated_images.zip:  # ảnh đã xoay thẳng, cùng độ phân giải với raw, 4,1 GB
+        sha256: 731bc35c3525c6a067363aa77ccf49189932773976148adea9994ad8e2861a5e
+      google_ocr.zip:      # OCR có sẵn (.npy) — không load với allow_pickle=True
+        sha256: cdd26b0b47797f82b5d346173cdf7307b3be63c3474dda5ba4f640d918c73cae
+        optional: true
+      raw_images.zip:      # ảnh gốc 16,7 GB; không cần nếu đã có rotated_images.zip
+        sha256: cd148060cfc183e4f5d4ecdb71e51eadda37d9cd777f48b6269cce7707d0aeea
+        optional: true
+    gated: false
   legal_qa:
+    kind: hf_dataset
     hf_id: thangvip/vietnamese-legal-qa
+    revision: 9bd2b0e66fc5a9d09b4df22fade7a8d9592834c2
     config: null
     split: null
     gated: false

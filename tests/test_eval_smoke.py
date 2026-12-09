@@ -15,19 +15,15 @@ def test_metric_stubs_raise() -> None:
         recall_at_k([], [], k=5)
 
 
-def test_label_quality_stubs() -> None:
+def test_label_quality_api() -> None:
     assert LabelCheck(receipt_id="r0", passed=True).failures == []
-    for fn, args in [
-        (normalize_text, ("x",)),
-        (parse_vnd, ("43.800",)),
-        (check_receipt, ("r0", Receipt())),
-    ]:
-        with pytest.raises(NotImplementedError):
-            fn(*args)
+    assert normalize_text(" X ") == "x"
+    assert parse_vnd("43.800") == 43800.0
+    assert check_receipt("r0", Receipt()).passed
 
 
 def test_receipt_qa_stubs() -> None:
-    qa = ReceiptQA("r0", "Cửa hàng nào?", "Vincommerce", QuestionType.LOOKUP, ("store_name",))
+    qa = ReceiptQA("r0", "Cửa hàng nào?", "Cửa hàng mẫu", QuestionType.LOOKUP, ("store_name",))
     assert qa.qtype == "lookup"
     with pytest.raises(NotImplementedError):
         generate_qa("r0", Receipt())

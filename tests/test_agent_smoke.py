@@ -3,7 +3,7 @@
 import pytest
 
 from agent import AgentState, build_agent
-from agent.tools import extract_receipt, search_regulations
+from agent.tools import ask_receipt, search_regulations
 
 
 def test_agent_state_is_typed_dict() -> None:
@@ -13,7 +13,7 @@ def test_agent_state_is_typed_dict() -> None:
 
 @pytest.mark.parametrize(
     ("fn", "args"),
-    [(build_agent, ()), (extract_receipt, (None,)), (search_regulations, ("q",))],
+    [(build_agent, ()), (ask_receipt, (None, "q")), (search_regulations, ("q",))],
 )
 def test_stubs_raise(fn, args) -> None:
     with pytest.raises(NotImplementedError):

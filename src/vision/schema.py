@@ -1,19 +1,18 @@
-"""Schema chuẩn cho hóa đơn và chuyển nhãn thô (khóa tự do) về schema này.
+"""Schema chuẩn cho hóa đơn — đầu ra của vision và đầu vào của eval/agent.
 
-Nhãn gốc có ~1.679 khóa khác nhau (đồng nghĩa, khác vị trí dấu, mặt hàng trải
-phẳng "Số lượng 1", ...). Bảng ánh xạ nằm ở configs/receipt_schema.yaml.
-Chỉ đổi tên trường; giá trị giữ nguyên dạng chuỗi gốc (parse số/ngày nằm ở
-eval.label_quality). Stub: chưa cài đặt logic.
+Dự đoán giữ dạng chuỗi như in trên hóa đơn; parse số/ngày nằm ở eval.label_quality.
+Nhãn người gán của MC-OCR 2021 chỉ phủ 4 trường: SELLER -> store_name,
+ADDRESS -> address, TIMESTAMP -> date/time, TOTAL_COST -> total (vision.mcocr chuyển
+sang dạng chuẩn: ngày ISO, giờ HH:MM, tiền số nguyên). Các trường còn lại chưa có
+ground truth.
 """
 
 from __future__ import annotations
 
-from pathlib import Path
-from typing import Any
-
 from pydantic import BaseModel, Field
 
-DEFAULT_KEY_MAP = Path(__file__).resolve().parents[2] / "configs" / "receipt_schema.yaml"
+# Trường có ground truth trong MC-OCR (dùng để tính metric vision)
+MCOCR_FIELDS = ("store_name", "address", "date", "time", "total")
 
 
 class LineItem(BaseModel):
@@ -24,9 +23,13 @@ class LineItem(BaseModel):
     unit_price: str | None = None
     amount: str | None = None
 
+    def is_empty(self) -> bool:
+        """True nếu không có trường nào có giá trị."""
+        return all(v is None for v in self.model_dump().values())
+
 
 class Receipt(BaseModel):
-    """Hóa đơn theo schema chuẩn — đầu ra của vision và đầu vào của eval/agent."""
+    """Hóa đơn theo schema chuẩn."""
 
     store_name: str | None = None
     address: str | None = None
@@ -40,27 +43,3 @@ class Receipt(BaseModel):
     total: str | None = None
     paid: str | None = None
     change: str | None = None
-
-
-def load_key_map(path: str | Path = DEFAULT_KEY_MAP) -> dict[str, Any]:
-    """Đọc bảng ánh xạ khóa từ YAML."""
-    raise NotImplementedError
-
-
-def normalize_key(key: str) -> tuple[str, int | None]:
-    """Chuẩn hóa khóa thô; trả về (khóa gốc, chỉ số mặt hàng nếu có hậu tố số).
-
-    Gồm: NFC, strip, thống nhất vị trí dấu thanh ("hoá" -> "hóa"), tách hậu tố số.
-    Vd. "Số hoá đơn" -> ("Số hóa đơn", None); "Thành tiền 2" -> ("Thành tiền", 2).
-    """
-    raise NotImplementedError
-
-
-def canonicalize(raw: dict[str, Any], key_map: dict[str, Any] | None = None) -> Receipt:
-    """Chuyển dict nhãn thô thành `Receipt` theo bảng ánh xạ (ưu tiên khóa đứng trước)."""
-    raise NotImplementedError
-
-
-def unmapped_keys(raw: dict[str, Any], key_map: dict[str, Any] | None = None) -> list[str]:
-    """Liệt kê khóa thô không được ánh xạ — để đo độ phủ và mở rộng bảng."""
-    raise NotImplementedError

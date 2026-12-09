@@ -1,0 +1,15 @@
+# Kiểm tra ảnh trùng giữa MC-OCR và ReceiptVQA (scripts/find_overlap.py)
+mcocr:  # đọc ảnh thẳng từ zip, không cần giải nén
+  zip: data/_downloads/mcocr/mcocr_public_train_test_shared_data.zip
+  image_prefixes:
+    - mcocr_public_train_test_shared_data/mcocr_train_data/train_images/
+    - mcocr_public_train_test_shared_data/mcocr_val_data/val_images/
+receiptvqa:
+  images_zip: data/_downloads/receiptvqa/rotated_images.zip
+  images_prefix: images/
+  annotations_zip: data/_downloads/receiptvqa/ReceiptVQA_annotations.zip
+hash_size: 16          # dHash 16x16 = 256 bit
+max_distance: 40       # ghi mọi cặp gần nhất <= ngưỡng này
+duplicate_threshold: 15  # chốt 2026-12-07: phân bố có khoảng trống 16–31, đã xem ảnh cặp sát ngưỡng
+cache: data/_cache/dhash.json
+output: data/processed/overlap_mcocr_receiptvqa.csv  # suy ra từ dataset -> không commit

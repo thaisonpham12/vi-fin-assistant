@@ -1,0 +1,8 @@
+# Tạo nhãn đánh giá 4 trường từ MC-OCR, gắn vào ảnh ReceiptVQA (scripts/build_mcocr_eval.py)
+version: v1
+mcocr_zip: data/_downloads/mcocr/mcocr_public_train_test_shared_data.zip
+mcocr_csv: mcocr_public_train_test_shared_data/mcocr_train_data/mcocr_train_df.csv
+overlap_csv: data/processed/overlap_mcocr_receiptvqa.csv  # từ scripts/find_overlap.py
+labels_out: data/processed/mcocr_fields_v1.jsonl    # chứa giá trị nhãn -> không commit
+split_out: data/processed/mcocr_eval_v1.csv  # tên ảnh + split + cờ; suy ra từ dataset -> không commit
+split_sha256: 51d17477f4a44a88d22265df550f942367d6a3d8640d55ed0a576c9ddd632875  # kiểm chứng tái tạo file chia v1

@@ -38,7 +38,7 @@ class ReceiptQA:
 
 
 def generate_qa(receipt_id: str, receipt: Receipt, seed: int = 0) -> list[ReceiptQA]:
-    """Sinh các câu hỏi template cho một hóa đơn đã canonicalize."""
+    """Sinh các câu hỏi template cho một hóa đơn theo schema chuẩn."""
     raise NotImplementedError
 
 

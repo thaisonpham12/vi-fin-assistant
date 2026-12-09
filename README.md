@@ -9,7 +9,7 @@ Trợ lý tài chính tiếng Việt đa phương thức: đọc ảnh hóa đơ
 flowchart LR
     U[Người dùng] -->|câu hỏi + ảnh hóa đơn| API[serving<br/>FastAPI]
     API --> AG[agent<br/>LangGraph router]
-    AG -->|ảnh| VI[vision<br/>VLM + LoRA<br/>receipt extraction]
+    AG -->|ảnh + câu hỏi| VI[vision<br/>VLM + LoRA<br/>receipt VQA]
     AG -->|truy vấn| RAG[rag<br/>BM25 + bge-m3 + FAISS]
     RAG --> KB[(Corpus pháp lý<br/>vietnamese-legal-qa)]
     VI --> AG
@@ -55,21 +55,29 @@ Trên Kaggle/Colab (Linux, GPU): `uv sync --extra vision --extra serve` (`serve`
 
 | Dataset | Dùng cho |
 |---|---|
-| `Tuan1704/vietnam_receipt_combined` (lọc còn hóa đơn khóa tiếng Việt) | vision + VQA eval sinh từ nhãn |
+| [ReceiptVQA](https://github.com/phong-lt/LiGT_VQA) — 9.500 ảnh hóa đơn, 64.812 cặp hỏi–đáp người gán | vision (train + eval), agent eval |
+| [MC-OCR 2021](https://www.rivf2021-mc-ocr.vietnlp.com/) — nhãn người gán 4 trường | chỉ đánh giá Field F1 |
 | `thangvip/vietnamese-legal-qa` | rag (corpus + QA eval) |
 | `undertheseanlp/UTS2017_Bank` (tùy chọn) | intent classification |
 
-> **Ghi chú nguồn dữ liệu receipt.** Bộ dự định ban đầu `5CD-AI/Viet-Receipt-VQA` không còn truy cập
-> được (HTTP 404, 2026-12-04). Bộ thay thế là bản sao không chính thức, **không có license và
-> dataset card**, chỉ dùng cho mục đích học tập/nghiên cứu. Nhãn trích xuất có lỗi OCR; xem
-> chính sách xử lý trong [src/eval/README.md](src/eval/README.md).
+> **Điều khoản MC-OCR 2021.** Dữ liệu của VNDAG chỉ dùng cho mục đích nghiên cứu; người dùng cần ký
+> user agreement và gửi tới vndag@vietnlp.com trước khi sử dụng. Repo này không phân phối lại dữ liệu;
+> `scripts/download_data.py` tải từ bản sao trên Hugging Face (`tqhuyen/MC_OCR2021`, commit `aa46b7b5d5`).
+
+> **ReceiptVQA** (Le et al., IJDAR 2025, [doi:10.1007/s10032-025-00515-z](https://doi.org/10.1007/s10032-025-00515-z)),
+> license CC BY-NC-SA 4.0. Tải tay các zip từ
+> [Google Drive](https://drive.google.com/drive/folders/1mWTKRWm0FDmw1I200ixIjFzg3ij7wcy-) vào
+> `data/_downloads/receiptvqa/`; `download_data.py` kiểm tra sha256 và giải nén nhãn.
+>
+> **Trùng ảnh:** 1.528/1.546 ảnh MC-OCR có trong ReceiptVQA (`scripts/find_overlap.py`).
+> Nhãn MC-OCR được gắn vào ảnh ReceiptVQA và theo split của nó (`scripts/build_mcocr_eval.py`).
 
 ## Kết quả
 
 | Module | Metric | Baseline | Ours |
 |---|---|---|---|
-| vision | Field F1 | | |
-| vision | Exact match (total) | | |
+| vision | ANLS (ReceiptVQA test) | | |
+| vision | Field F1 (MC-OCR, test-clean) | | |
 | rag | Recall@5 | | |
 | rag | MRR@10 | | |
 | rag | Faithfulness (RAGAS) | | |

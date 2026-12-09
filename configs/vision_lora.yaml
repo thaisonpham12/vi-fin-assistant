@@ -1,0 +1,41 @@
+# Fine-tune VLM bằng LoRA trên ReceiptVQA (chạy trên Kaggle/Colab T4 16GB).
+# Trạng thái: config khởi điểm, CHƯA chạy thử — chỉnh sau lần train đầu, ghi kết quả ra results/.
+experiment: vision_lora_v1
+seed: 42
+
+model:
+  base: Qwen/Qwen2-VL-2B-Instruct   # đủ nhỏ cho T4; đọc được tiếng Việt
+  load_in_4bit: true                # QLoRA để vừa 16GB
+  dtype: float16                    # T4 không hỗ trợ bf16
+  min_pixels: 200704                # 256*28*28
+  max_pixels: 1003520               # 1280*28*28 — hóa đơn dài, chữ nhỏ: thử trên dev trước
+
+lora:
+  r: 16
+  alpha: 32
+  dropout: 0.05
+  target_modules: [q_proj, k_proj, v_proj, o_proj]   # chỉ LLM, giữ nguyên vision encoder
+
+data:
+  images_zip: data/_downloads/receiptvqa/rotated_images.zip
+  images_prefix: images/
+  annotations_zip: data/_downloads/receiptvqa/ReceiptVQA_annotations.zip
+  train_split: train
+  eval_split: dev                   # chọn checkpoint trên dev; test chỉ chạy một lần cuối
+  prompt: "Trả lời ngắn gọn câu hỏi về hóa đơn: {question}"
+
+train:
+  epochs: 1
+  per_device_batch_size: 1
+  grad_accum: 16
+  lr: 2.0e-4
+  warmup_ratio: 0.03
+  max_new_tokens: 64
+  gradient_checkpointing: true
+  eval_steps: 500
+  output_dir: models/vision_lora_v1  # không commit
+
+eval:
+  metrics: [anls, exact_match]
+  anls_threshold: 0.5
+  results_dir: results/vision_lora_v1
