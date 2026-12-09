@@ -12,6 +12,17 @@ Agent gọi mô hình như tool hỏi–đáp: `ask_receipt(ảnh, câu hỏi) -
 
 Ảnh đọc thẳng từ `rotated_images.zip` (đã xoay thẳng, cùng độ phân giải với ảnh gốc).
 
+**Bộ đọc** (`vision.data.ReceiptVQADataset`): Sequence không phụ thuộc torch, dùng trực tiếp với
+`DataLoader` (mỗi worker tự mở zip); `limit_images` lấy tập con theo ảnh để chạy thử trên CPU.
+Kiểm tra trên máy: `uv run python scripts/inspect_receiptvqa.py` (chỉ in số liệu tổng hợp).
+
+| Đặc điểm (kiểm tra 2026-12-09) | Xử lý |
+|---|---|
+| `question_id` trùng trong cùng split (20/18/12) | khóa mẫu `"<split>/<số dòng>"` |
+| 7 dòng train ghi đuôi `.jpeg`/`.png`, zip chỉ có `.jpg` | tra ảnh theo số hiệu |
+| Đáp án nhiều phần nối bằng `<sep>` (vài chỗ gõ sai) | giữ nguyên, không sửa nhãn |
+| Ảnh lớn: trung vị 3,7 MP, tối đa ~15 MP, cao/rộng ~1,8 | `max_pixels` ~1 MP sẽ thu nhỏ ~3,7 lần — kiểm tra chữ nhỏ trên dev |
+
 ## Field F1 từ nhãn MC-OCR (chỉ đánh giá)
 Nhãn 4 trường MC-OCR gắn vào ảnh ReceiptVQA trùng (`scripts/build_mcocr_eval.py`,
 `data/processed/mcocr_eval_v1.csv`, không commit). Mô hình được hỏi lần lượt từng trường, so với nhãn:
