@@ -80,6 +80,19 @@ trên dev (mặc định 100 ảnh, khoảng 680 câu), quét `max_pixels` để
 4. Tải về `results/zero_shot_qwen2vl_2b/metrics_dev_*.json` (chỉ số tổng hợp) rồi commit.
    Không tải `preds/` vào repo: file đó chứa câu hỏi và đáp án của dataset.
 
+Kết quả (dev, 100 ảnh ngẫu nhiên seed 42, 647 câu, T4 fp16, batch 4;
+`results/zero_shot_qwen2vl_2b/metrics_dev_20261210T101311Z.json`):
+
+| max_pixels | ANLS | F1 | Acc | F1 (vi) | s/câu | VRAM đỉnh |
+|---|---|---|---|---|---|---|
+| 401.408 (~0,4 MP) | 39,6 | 36,5 | 27,4 | 40,4 | 0,54 | 4,5 GB |
+| 1.003.520 (~1,0 MP) | 39,3 | 37,5 | 28,3 | 42,9 | 1,33 | 5,1 GB |
+| 2.007.040 (~2,0 MP) | 35,8 | 34,5 | 25,7 | 40,0 | 2,42 | 6,1 GB |
+
+ANLS/F1/Acc theo mode `official`. Với 647 câu, sai số chuẩn của Acc khoảng ±1,8 điểm:
+0,4 MP và 1,0 MP coi như ngang nhau, 2,0 MP kém hơn rõ. Zero-shot còn cách xa bài báo
+(~78 ANLS), cần fine-tune.
+
 Lưu ý:
 - fp16 trên T4: nếu `empty_predictions` cao hoặc ra ký tự rác, chạy lại với `--dtype float32`.
 - Gặp OOM ở `max_pixels` lớn thì giảm `--batch-size`.

@@ -1,0 +1,82 @@
+{
+  "experiment": "zero_shot_qwen2vl_2b",
+  "date_utc": "20261210T101311Z",
+  "split": "dev",
+  "n_images": 100,
+  "n_questions": 647,
+  "limit_images": 100,
+  "seed": 42,
+  "model": {
+    "name": "Qwen/Qwen2-VL-2B-Instruct",
+    "dtype": "float16",
+    "max_new_tokens": 64,
+    "prompt": "Dựa vào ảnh hóa đơn, trả lời câu hỏi bằng đúng chữ hoặc số in trên hóa đơn. Chỉ ghi câu trả lời, không giải thích.\nCâu hỏi: {question}"
+  },
+  "min_pixels": 200704,
+  "batch_size": 4,
+  "env": {
+    "gpu": "Tesla T4",
+    "torch": "2.11.0+cu130",
+    "transformers": "5.27.0",
+    "python": "3.13.16"
+  },
+  "runs": [
+    {
+      "max_pixels": 401408,
+      "metrics": {
+        "official": {
+          "anls": 39.564278356299425,
+          "f1": 36.500240391190395,
+          "accuracy": 27.357032457496135
+        },
+        "vi": {
+          "anls": 39.68647280610001,
+          "f1": 40.36808408305593,
+          "accuracy": 27.975270479134466
+        }
+      },
+      "sec_per_question_generate": 0.5354016042982996,
+      "sec_per_question_image_load": 0.02656682708191604,
+      "peak_gpu_mem_gb": 4.529417037963867,
+      "empty_predictions": 0
+    },
+    {
+      "max_pixels": 1003520,
+      "metrics": {
+        "official": {
+          "anls": 39.30553062647578,
+          "f1": 37.51959255730497,
+          "accuracy": 28.284389489953632
+        },
+        "vi": {
+          "anls": 39.58463404079612,
+          "f1": 42.92076486157717,
+          "accuracy": 29.057187017001546
+        }
+      },
+      "sec_per_question_generate": 1.3262058723539427,
+      "sec_per_question_image_load": 0.017208553353939816,
+      "peak_gpu_mem_gb": 5.11803674697876,
+      "empty_predictions": 0
+    },
+    {
+      "max_pixels": 2007040,
+      "metrics": {
+        "official": {
+          "anls": 35.77398519928485,
+          "f1": 34.50804301553358,
+          "accuracy": 25.656877897990725
+        },
+        "vi": {
+          "anls": 36.03272242944859,
+          "f1": 40.01381523982284,
+          "accuracy": 26.27511591962906
+        }
+      },
+      "sec_per_question_generate": 2.418842364799073,
+      "sec_per_question_image_load": 0.018017027525500866,
+      "peak_gpu_mem_gb": 6.080320835113525,
+      "empty_predictions": 0
+    }
+  ]
+}
