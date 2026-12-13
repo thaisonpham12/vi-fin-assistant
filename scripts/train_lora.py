@@ -122,7 +122,10 @@ def build_model(cfg: dict[str, Any], model_path: str, dtype: Any, device: str, r
     model = Qwen2VLForConditionalGeneration.from_pretrained(model_path, **kwargs)
     if not cfg["model"].get("load_in_4bit"):
         model = model.to(device)
-    model.config.use_cache = False
+    # transformers 5.x đọc use_cache ở config con của LLM: tắt cả hai để khỏi cảnh báo mỗi bước
+    for c in (model.config, getattr(model.config, "text_config", None)):
+        if c is not None:
+            c.use_cache = False
     for p in model.parameters():
         p.requires_grad_(False)
     if cfg["train"].get("gradient_checkpointing"):
@@ -279,7 +282,7 @@ def main() -> int:
         for batch in loader:
             batch = {k: v.to(device) for k, v in batch.items()}
             with torch.autocast("cuda", dtype=torch.float16, enabled=use_amp):
-                loss = model(**batch).loss / tcfg["grad_accum"]
+                loss = model(**batch, use_cache=False).loss / tcfg["grad_accum"]
             scaler.scale(loss).backward()
             running += loss.item() * tcfg["grad_accum"]
             n_running += 1
