@@ -294,7 +294,8 @@ def main() -> int:
             scheduler.step()
             step += 1
             elapsed = time.perf_counter() - t_start
-            if step % tcfg["log_steps"] == 0 or step == total_steps:
+            # in ngay vài bước đầu để thấy tốc độ, sau đó mỗi log_steps
+            if step <= 3 or step % tcfg["log_steps"] == 0 or step == total_steps:
                 sec_step = (time.perf_counter() - t_log) / max(1, n_running) * tcfg["grad_accum"]
                 entry = {
                     "step": step,
