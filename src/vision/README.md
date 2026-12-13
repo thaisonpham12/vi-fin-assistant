@@ -130,8 +130,10 @@ q/k/v/o của LLM (vision encoder giữ nguyên), ảnh 1 MP, chỉ split train.
 Các cell (sau cell clone/pull):
 ```
 !python -c "import peft; print(peft.__version__)" || pip install -q peft
-# chạy thử: 20 ảnh, 3 bước (~vài phút) để kiểm tra bộ nhớ và tốc độ
-!python scripts/train_lora.py --data-root /kaggle/input --limit-images 20 --max-steps 3 --output-dir /kaggle/working/lora_smoke
+# torchao có sẵn trên Kaggle quá cũ làm peft báo lỗi khi gắn LoRA; dự án không dùng torchao
+!pip uninstall -y -q torchao
+# chạy thử: 60 ảnh, 3 bước (~vài phút) để kiểm tra bộ nhớ và tốc độ
+!python scripts/train_lora.py --data-root /kaggle/input --limit-images 60 --max-steps 3 --output-dir /kaggle/working/lora_smoke
 # chạy thật: dùng Save Version -> Save & Run All
 !python scripts/train_lora.py --data-root /kaggle/input --output-dir /kaggle/working/vision_lora_v1
 # đánh giá adapter trên đúng 100 ảnh dev như baseline
