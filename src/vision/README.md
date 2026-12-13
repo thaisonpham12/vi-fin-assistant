@@ -93,6 +93,23 @@ ANLS/F1/Acc theo mode `official`. Với 647 câu, sai số chuẩn của Acc kho
 0,4 MP và 1,0 MP coi như ngang nhau, 2,0 MP kém hơn rõ. Zero-shot còn cách xa bài báo
 (~78 ANLS), cần fine-tune.
 
+Phân tích lỗi (`scripts/analyze_preds.py`, cùng 647 câu dev):
+
+| max_pixels | ANLS | ANLS sau khi cắt câu | Trả lời dài dòng | Dự đoán chứa đáp án |
+|---|---|---|---|---|
+| ~0,4 MP | 39,6 | 50,6 | 31% | 52% |
+| ~1,0 MP | 39,3 | **54,5** | 39% | **59%** |
+| ~2,0 MP | 35,8 | 53,2 | 45% | 58% |
+
+- Lỗi lớn nhất là định dạng: mô hình trả lời cả câu ("… là X.") dù prompt yêu cầu chỉ ghi đáp
+  án. Cắt về phần sau "là"/":" tăng 11–17 ANLS. Ảnh càng to, mô hình càng dài dòng; đó là lý do
+  2,0 MP có điểm thô thấp nhất.
+- Bỏ yếu tố định dạng thì 1,0 MP đọc đúng nhiều nhất (59% dự đoán chứa đáp án, so với 52% ở
+  0,4 MP). Vì vậy chọn 1,0 MP cho LoRA.
+- Khoảng 41% câu sai nội dung (không chứa đáp án): đọc sai số, nhầm trường (tiền nhận / tiền
+  thối / giảm giá), câu hỏi suy luận vị trí ("mặt hàng đầu tiên"). Fine-tune nhắm vào phần này.
+- Quy tắc cắt câu được thử trên chính 100 ảnh dev này nên số sau khi cắt hơi lạc quan.
+
 Lưu ý:
 - fp16 trên T4: nếu `empty_predictions` cao hoặc ra ký tự rác, chạy lại với `--dtype float32`.
 - Gặp OOM ở `max_pixels` lớn thì giảm `--batch-size`.
