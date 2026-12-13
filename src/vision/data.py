@@ -290,6 +290,11 @@ def locate_receiptvqa(root: str | Path) -> dict[str, str]:
     Ưu tiên zip gốc; không có thì dùng thư mục chứa CSV / thư mục có nhiều ảnh nhất.
     """
     root = Path(root)
+    if not root.is_dir():
+        siblings = sorted(p.name for p in root.parent.iterdir()) if root.parent.is_dir() else []
+        raise FileNotFoundError(
+            f"{root} không tồn tại. Trong {root.parent} có: {siblings or '(trống)'}"
+        )
     ann_zip = next(iter(sorted(root.rglob("ReceiptVQA_annotations.zip"))), None)
     if ann_zip is not None:
         annotations = ann_zip
