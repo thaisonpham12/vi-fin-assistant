@@ -1,7 +1,7 @@
 """Đánh giá Qwen2-VL trên ReceiptVQA: zero-shot (quét max_pixels) hoặc + LoRA (--adapter).
 
 Cách dùng (notebook Kaggle, sau khi clone repo):
-    !python scripts/run_zero_shot.py --data-root /kaggle/input/<dataset> \\
+    !python scripts/run_zero_shot.py --data-root /kaggle/input \\
         --pred-dir /kaggle/working/preds
     # chạy thử nhanh:
     !python scripts/run_zero_shot.py --data-root ... --limit-images 5 --max-pixels 401408

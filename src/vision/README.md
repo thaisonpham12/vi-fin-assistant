@@ -74,8 +74,8 @@ trên dev (mặc định 100 ảnh, khoảng 680 câu), quét `max_pixels` để
    !python -c "import transformers, torch; print(transformers.__version__, torch.__version__)"
    # !pip install -q "transformers>=4.45,<5" accelerate
    # chạy thử 5 ảnh trước
-   !python scripts/run_zero_shot.py --data-root /kaggle/input/<tên-dataset> --limit-images 5 --max-pixels 401408
-   !python scripts/run_zero_shot.py --data-root /kaggle/input/<tên-dataset> --pred-dir /kaggle/working/preds
+   !python scripts/run_zero_shot.py --data-root /kaggle/input --limit-images 5 --max-pixels 401408
+   !python scripts/run_zero_shot.py --data-root /kaggle/input --pred-dir /kaggle/working/preds
    ```
 4. Tải về `results/zero_shot_qwen2vl_2b/metrics_dev_*.json` (chỉ số tổng hợp) rồi commit.
    Không tải `preds/` vào repo: file đó chứa câu hỏi và đáp án của dataset.
@@ -131,11 +131,11 @@ Các cell (sau cell clone/pull):
 ```
 !python -c "import peft; print(peft.__version__)" || pip install -q peft
 # chạy thử: 20 ảnh, 3 bước (~vài phút) để kiểm tra bộ nhớ và tốc độ
-!python scripts/train_lora.py --data-root /kaggle/input/<tên-dataset> --limit-images 20 --max-steps 3 --output-dir /kaggle/working/lora_smoke
+!python scripts/train_lora.py --data-root /kaggle/input --limit-images 20 --max-steps 3 --output-dir /kaggle/working/lora_smoke
 # chạy thật: dùng Save Version -> Save & Run All
-!python scripts/train_lora.py --data-root /kaggle/input/<tên-dataset> --output-dir /kaggle/working/vision_lora_v1
+!python scripts/train_lora.py --data-root /kaggle/input --output-dir /kaggle/working/vision_lora_v1
 # đánh giá adapter trên đúng 100 ảnh dev như baseline
-!python scripts/run_zero_shot.py --data-root /kaggle/input/<tên-dataset> --adapter /kaggle/working/vision_lora_v1/final --pred-dir /kaggle/working/preds
+!python scripts/run_zero_shot.py --data-root /kaggle/input --adapter /kaggle/working/vision_lora_v1/final --pred-dir /kaggle/working/preds
 !cat results/vision_lora_v1/*.json
 ```
 - Dòng log `bước N/… s/bước còn ~Xh` cho biết thời gian còn lại.

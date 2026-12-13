@@ -2,10 +2,10 @@
 
 Cách dùng (notebook Kaggle, sau khi clone repo):
     # chạy thử: 20 ảnh, 3 bước
-    !python scripts/train_lora.py --data-root /kaggle/input/<dataset> --limit-images 20 \\
+    !python scripts/train_lora.py --data-root /kaggle/input --limit-images 20 \\
         --max-steps 3 --output-dir /kaggle/working/lora_smoke
     # chạy thật (tự tiếp tục từ <output-dir>/last nếu có)
-    !python scripts/train_lora.py --data-root /kaggle/input/<dataset> \\
+    !python scripts/train_lora.py --data-root /kaggle/input \\
         --output-dir /kaggle/working/vision_lora_v1
 
 Đầu ra:
