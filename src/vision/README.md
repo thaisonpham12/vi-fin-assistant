@@ -115,6 +115,34 @@ Lưu ý:
 - Gặp OOM ở `max_pixels` lớn thì giảm `--batch-size`.
 - Script từ chối `--split test` nếu không có `--allow-test`; test chỉ chạy cho báo cáo cuối.
 
+## Fine-tune LoRA trên Kaggle
+`scripts/train_lora.py` + `configs/vision_lora.yaml`: Qwen2-VL-2B fp16 đóng băng, LoRA r=16 trên
+q/k/v/o của LLM (vision encoder giữ nguyên), ảnh 1 MP, chỉ split train.
+
+- Các câu hỏi cùng một ảnh được gộp thành một hội thoại nhiều lượt (tối đa 8 câu, ~1.650
+  token). Mỗi ảnh chỉ mã hóa một lần, nên 51.886 câu hỏi còn khoảng 8.000 mẫu, tức ~500 bước tối
+  ưu mỗi epoch (batch 1 × grad_accum 16).
+- Loss chỉ tính trên câu trả lời + token kết thúc lượt, để mô hình học trả lời ngắn và dừng
+  đúng chỗ (lỗi chính của zero-shot).
+- Lưu `last/` mỗi 50 bước và tự dừng sau 11 giờ (Kaggle cắt phiên ở 12 giờ). Chạy lại cùng
+  lệnh sẽ tiếp tục từ `last/`.
+
+Các cell (sau cell clone/pull):
+```
+!python -c "import peft; print(peft.__version__)" || pip install -q peft
+# chạy thử: 20 ảnh, 3 bước (~vài phút) để kiểm tra bộ nhớ và tốc độ
+!python scripts/train_lora.py --data-root /kaggle/input/<tên-dataset> --limit-images 20 --max-steps 3 --output-dir /kaggle/working/lora_smoke
+# chạy thật: dùng Save Version -> Save & Run All
+!python scripts/train_lora.py --data-root /kaggle/input/<tên-dataset> --output-dir /kaggle/working/vision_lora_v1
+# đánh giá adapter trên đúng 100 ảnh dev như baseline
+!python scripts/run_zero_shot.py --data-root /kaggle/input/<tên-dataset> --adapter /kaggle/working/vision_lora_v1/final --pred-dir /kaggle/working/preds
+!cat results/vision_lora_v1/*.json
+```
+- Dòng log `bước N/… s/bước còn ~Xh` cho biết thời gian còn lại.
+- Nếu bị cắt phiên trước khi xong: thêm Output của version cũ làm Input, chép
+  `vision_lora_v1/last` vào `/kaggle/working/vision_lora_v1/`, rồi chạy lại lệnh train.
+- OOM: giảm `max_turns` (vd 4) hoặc bật `load_in_4bit` trong config.
+
 ## Ablation
 | Thay đổi | ANLS | Field F1 | Ghi chú |
 |---|---|---|---|

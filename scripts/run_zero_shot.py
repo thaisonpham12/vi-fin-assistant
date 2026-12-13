@@ -1,4 +1,4 @@
-"""Baseline zero-shot Qwen2-VL trên ReceiptVQA, quét max_pixels (chạy trên Kaggle/Colab GPU).
+"""Đánh giá Qwen2-VL trên ReceiptVQA: zero-shot (quét max_pixels) hoặc + LoRA (--adapter).
 
 Cách dùng (notebook Kaggle, sau khi clone repo):
     !python scripts/run_zero_shot.py --data-root /kaggle/input/<dataset> \\
@@ -54,6 +54,11 @@ def parse_args() -> argparse.Namespace:
     p.add_argument("--dtype", choices=["float16", "float32", "bfloat16"])
     p.add_argument("--pred-dir", type=Path, help="nơi ghi dự đoán từng câu (KHÔNG trong repo)")
     p.add_argument(
+        "--adapter",
+        type=Path,
+        help="thư mục adapter LoRA (từ train_lora.py); lấy prompt/max_pixels/results_dir theo đó",
+    )
+    p.add_argument(
         "--allow-test", action="store_true", help="bắt buộc khi --split test (chỉ cho báo cáo cuối)"
     )
     return p.parse_args()
@@ -64,6 +69,20 @@ def check_pred_dir(pred_dir: Path) -> None:
     pred_dir = pred_dir.resolve()
     if pred_dir.is_relative_to(ROOT) and not pred_dir.is_relative_to(ROOT / "data"):
         raise SystemExit(f"--pred-dir {pred_dir} nằm trong repo: dùng data/... hoặc ngoài repo")
+
+
+def adapter_config(cfg: dict[str, Any], adapter: Path) -> dict[str, Any]:
+    """Ghép config đánh giá với train_config.yaml của adapter (prompt, độ phân giải, tên)."""
+    tcfg = yaml.safe_load((adapter / "train_config.yaml").read_text(encoding="utf-8"))
+    m = tcfg["model"]
+    return {
+        **cfg,
+        "experiment": tcfg["experiment"],
+        "results_dir": tcfg["results_dir"],
+        "model": {**cfg["model"], "name": m["base"], "prompt": m["prompt"]},
+        "min_pixels": m["min_pixels"],
+        "max_pixels_sweep": [m["max_pixels"]],
+    }
 
 
 def batches(samples: list[VQASample], size: int) -> Iterator[list[VQASample]]:
@@ -115,6 +134,8 @@ def main() -> int:
     sys.stdout.reconfigure(encoding="utf-8")
     args = parse_args()
     cfg = yaml.safe_load(args.config.read_text(encoding="utf-8"))
+    if args.adapter:
+        cfg = adapter_config(cfg, args.adapter)
     split = args.split or cfg["data"]["split"]
     if split == "test" and not args.allow_test:
         raise SystemExit("test chỉ chạy cho báo cáo cuối: thêm --allow-test nếu đúng ý định")
@@ -144,6 +165,7 @@ def main() -> int:
         max_pixels=max(sweep),  # processor không thu nhỏ thêm; fit_pixels quyết định kích thước
         max_new_tokens=cfg["model"]["max_new_tokens"],
         prompt=cfg["model"]["prompt"],
+        adapter_path=args.adapter,
     )
     t0 = time.perf_counter()
     model.load()
@@ -179,6 +201,7 @@ def main() -> int:
         "limit_images": limit,
         "seed": cfg["seed"],
         "model": {**cfg["model"], "dtype": dtype},
+        "adapter": str(args.adapter) if args.adapter else None,
         "min_pixels": cfg["min_pixels"],
         "batch_size": batch_size,
         "env": {

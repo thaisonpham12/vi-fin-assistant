@@ -106,7 +106,8 @@ class ReceiptVQA:
         if self.adapter_path:
             from peft import PeftModel
 
-            model = PeftModel.from_pretrained(model, str(self.adapter_path))
+            # gộp LoRA vào trọng số gốc: suy luận nhanh như base model
+            model = PeftModel.from_pretrained(model, str(self.adapter_path)).merge_and_unload()
         self.model = model.eval()
 
     def answer_batch(self, images: Sequence[Any], questions: Sequence[str]) -> list[str]:

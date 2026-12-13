@@ -1,41 +1,42 @@
-# Fine-tune VLM bằng LoRA trên ReceiptVQA (chạy trên Kaggle/Colab T4 16GB).
-# Trạng thái: config khởi điểm, CHƯA chạy thử — chỉnh sau lần train đầu, ghi kết quả ra results/.
+# Fine-tune Qwen2-VL-2B bằng LoRA trên split train của ReceiptVQA (Kaggle T4 16GB).
+# Chạy: scripts/train_lora.py; đánh giá: scripts/run_zero_shot.py --adapter <output_dir>/final
+# Chọn max_pixels = 1 MP theo phân tích baseline zero-shot (src/vision/README.md).
 experiment: vision_lora_v1
 seed: 42
 
 model:
-  base: Qwen/Qwen2-VL-2B-Instruct   # đủ nhỏ cho T4; đọc được tiếng Việt
-  load_in_4bit: true                # QLoRA để vừa 16GB
-  dtype: float16                    # T4 không hỗ trợ bf16
-  min_pixels: 200704                # 256*28*28
-  max_pixels: 1003520               # 1280*28*28 — hóa đơn dài, chữ nhỏ: thử trên dev trước
+  base: Qwen/Qwen2-VL-2B-Instruct
+  dtype: float16              # T4 không có bf16; LoRA giữ fp32, autocast fp16 + GradScaler
+  load_in_4bit: false         # 2B fp16 (~4,5 GB) vừa T4; bật nếu thiếu bộ nhớ (cần bitsandbytes)
+  min_pixels: 200704          # 256*784
+  max_pixels: 1003520         # 1280*784 ~ 1 MP
+  # Prompt phải giống hệt lúc suy luận (vision.vqa.DEFAULT_PROMPT)
+  prompt: "Dựa vào ảnh hóa đơn, trả lời câu hỏi bằng đúng chữ hoặc số in trên hóa đơn. Chỉ ghi câu trả lời, không giải thích.\nCâu hỏi: {question}"
 
 lora:
   r: 16
   alpha: 32
   dropout: 0.05
-  target_modules: [q_proj, k_proj, v_proj, o_proj]   # chỉ LLM, giữ nguyên vision encoder
+  target_modules: [q_proj, k_proj, v_proj, o_proj]   # chỉ có trong LLM; vision encoder giữ nguyên
 
 data:
-  images_zip: data/_downloads/receiptvqa/rotated_images.zip
-  images_prefix: images/
-  annotations_zip: data/_downloads/receiptvqa/ReceiptVQA_annotations.zip
-  train_split: train
-  eval_split: dev                   # chọn checkpoint trên dev; test chỉ chạy một lần cuối
-  prompt: "Trả lời ngắn gọn câu hỏi về hóa đơn: {question}"
+  split: train                # chỉ train trên train; dev chọn checkpoint, test báo cáo cuối
+  max_turns: 8                # số câu hỏi tối đa gộp chung một ảnh trong một mẫu
+  limit_images: null          # số ảnh để chạy thử; null = cả split (7.600 ảnh)
+  num_workers: 2
 
 train:
   epochs: 1
-  per_device_batch_size: 1
+  batch_size: 1               # số hội thoại mỗi bước nhỏ (mỗi hội thoại ~1.700 token)
   grad_accum: 16
   lr: 2.0e-4
+  weight_decay: 0.0
   warmup_ratio: 0.03
-  max_new_tokens: 64
+  max_grad_norm: 1.0
   gradient_checkpointing: true
-  eval_steps: 500
-  output_dir: models/vision_lora_v1  # không commit
+  log_steps: 10               # theo bước tối ưu (sau grad_accum)
+  save_steps: 50
+  time_budget_hours: 11.0     # Kaggle cắt phiên ở 12 giờ: lưu và dừng trước đó
+  output_dir: models/vision_lora_v1   # không commit (models/ trong .gitignore)
 
-eval:
-  metrics: [anls, exact_match]
-  anls_threshold: 0.5
-  results_dir: results/vision_lora_v1
+results_dir: results/vision_lora_v1   # log loss tổng hợp — được commit
