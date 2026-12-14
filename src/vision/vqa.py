@@ -131,6 +131,25 @@ class ReceiptVQA:
         decoded = self.processor.batch_decode(generated, skip_special_tokens=True)
         return [clean_answer(t) for t in decoded]
 
+    def chat(self, prompt: str, max_new_tokens: int = 256) -> str:
+        """Sinh văn bản không kèm ảnh (dùng chính VLM làm LLM tổng hợp cho agent).
+
+        Nếu đã gộp LoRA, mô hình thiên về trả lời ngắn; đủ cho tổng hợp có trích dẫn.
+        """
+        if self.model is None:
+            raise RuntimeError("Chưa gọi load()")
+        import torch
+
+        messages = [{"role": "user", "content": [{"type": "text", "text": prompt}]}]
+        text = self.processor.apply_chat_template(
+            messages, tokenize=False, add_generation_prompt=True
+        )
+        inputs = self.processor(text=[text], return_tensors="pt").to(self.device)
+        with torch.inference_mode():
+            out = self.model.generate(**inputs, max_new_tokens=max_new_tokens, do_sample=False)
+        generated = out[:, inputs["input_ids"].shape[1] :]
+        return self.processor.batch_decode(generated, skip_special_tokens=True)[0].strip()
+
     def answer(self, image: Any, question: str) -> str:
         """Trả lời một câu hỏi về ảnh hóa đơn (PIL.Image)."""
         return self.answer_batch([image], [question])[0]

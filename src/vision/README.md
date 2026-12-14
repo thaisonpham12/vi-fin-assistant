@@ -145,6 +145,49 @@ Các cell (sau cell clone/pull):
   `vision_lora_v1/last` vào `/kaggle/working/vision_lora_v1/`, rồi chạy lại lệnh train.
 - OOM: giảm `max_turns` (vd 4) hoặc bật `load_in_4bit` trong config.
 
+## Phiên đánh giá cuối trên Kaggle (khoảng 2 giờ GPU)
+Cấu hình chạy test được **chốt trước khi xem kết quả LoRA trên dev**, để test không bị dùng
+để chọn: adapter `final/`, 1 MP, prompt mặc định, không hậu xử lý câu trả lời. Zero-shot chạy
+cùng 1 MP để so sánh cùng điều kiện. Câu hỏi trường (`FIELD_QUESTIONS`) giữ nguyên, không chỉnh
+trên dev (bản tối thiểu).
+
+Chuẩn bị:
+- Accelerator **GPU T4 x2** (đánh giá tự chia ảnh cho mọi GPU), Internet bật.
+- Input:
+  - dataset ReceiptVQA (Private);
+  - Output của notebook đã train xong (có `vision_lora_v1/final`);
+  - một Kaggle Dataset **Private** chứa `data/processed/mcocr_fields_v1.jsonl` (nhãn MC-OCR, chỉ
+    cho nghiên cứu: không đặt Public).
+
+```
+!git clone https://github.com/thaisonpham12/vi-fin-assistant.git 2>/dev/null; cd vi-fin-assistant && git pull
+%cd /kaggle/working/vi-fin-assistant
+!pip uninstall -y -q torchao
+!pip install -q faiss-cpu
+import glob; ADAPTER = glob.glob("/kaggle/input/**/vision_lora_v1/final", recursive=True)[0]; print(ADAPTER)
+# 1. LoRA trên 100 ảnh dev (so với zero-shot cùng 100 ảnh)
+!python scripts/run_zero_shot.py --data-root /kaggle/input --adapter $ADAPTER --batch-size 16 --pred-dir /kaggle/working/preds
+# 2. Test ReceiptVQA, cả 950 ảnh: zero-shot 1 MP và LoRA
+!python scripts/run_zero_shot.py --data-root /kaggle/input --split test --allow-test --limit-images 0 --max-pixels 1003520 --batch-size 16 --pred-dir /kaggle/working/preds
+!python scripts/run_zero_shot.py --data-root /kaggle/input --adapter $ADAPTER --split test --allow-test --limit-images 0 --batch-size 16 --pred-dir /kaggle/working/preds
+# 3. Field F1 trên nhãn MC-OCR (dev + test, full + clean)
+!python scripts/run_field_eval.py --data-root /kaggle/input --labels /kaggle/input --splits dev test --allow-test --pred-dir /kaggle/working/preds
+!python scripts/run_field_eval.py --data-root /kaggle/input --labels /kaggle/input --adapter $ADAPTER --splits dev test --allow-test --pred-dir /kaggle/working/preds
+# 4. RAG: embedding bge-m3 trên GPU (~10 phút), đánh giá dev + test
+!python scripts/download_data.py --only legal_qa
+!python scripts/build_rag_index.py --device cuda
+!python scripts/eval_rag.py --split dev
+!python scripts/eval_rag.py --split test --allow-test
+# 5. Độ trễ agent đầy đủ (VLM + LoRA + RAG + LLM tổng hợp)
+!python scripts/bench_agent.py --data-root /kaggle/input --adapter $ADAPTER --n 30
+# 6. Gom file cần tải
+!cd /kaggle/working && zip -qr results.zip vi-fin-assistant/results && cp vi-fin-assistant/data/processed/rag_index_v1/embeddings.npy .
+```
+Tải về:
+- `results.zip`: giải nén đè vào repo. Chỉ chứa số tổng hợp, được commit.
+- `embeddings.npy` → `data/processed/rag_index_v1/`, để chạy RAG hybrid trên máy.
+- `preds/` → `data/processed/preds/`. Chứa nội dung dataset nên không commit.
+
 ## Ablation
 | Thay đổi | ANLS | Field F1 | Ghi chú |
 |---|---|---|---|

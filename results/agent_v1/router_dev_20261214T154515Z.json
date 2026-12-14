@@ -1,0 +1,18 @@
+{
+  "experiment": "agent_v1",
+  "date_utc": "20261214T154515Z",
+  "split": "dev",
+  "router": "keyword (src/agent/router.py)",
+  "receipt_questions": {
+    "n": 6426,
+    "exact": 99.93775287892935,
+    "covered": 99.953314659197
+  },
+  "legal_questions": {
+    "n": 500,
+    "exact": 100.0,
+    "covered": 100.0
+  },
+  "macro_exact": 99.96887643946468,
+  "n_total": 6926
+}

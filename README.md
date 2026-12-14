@@ -42,7 +42,7 @@ tests/       # smoke test cho từng module
 
 ```powershell
 uv sync                         # core deps + dev group (pytest, ruff)
-uv sync --extra rag --extra agent   # thêm deps theo module cần dùng
+uv sync --extra rag --extra agent --extra serve   # RAG + agent + API (CPU)
 copy .env.example .env          # điền HF_TOKEN
 uv run python scripts/download_data.py
 uv run pytest
@@ -76,13 +76,16 @@ Trên Kaggle/Colab (Linux, GPU): `uv sync --extra vision --extra serve` (`serve`
 
 | Module | Metric | Baseline | Ours |
 |---|---|---|---|
-| vision | ANLS (ReceiptVQA test) | | |
-| vision | Field F1 (MC-OCR, test-clean) | | |
-| rag | Recall@5 | | |
-| rag | MRR@10 | | |
-| rag | Faithfulness (RAGAS) | | |
-| agent | Task success | | |
-| serving | p95 latency (s) | | |
-| serving | Throughput (tok/s) | | |
+| vision | ANLS (ReceiptVQA test, 6.500 câu) | zero-shot Qwen2-VL-2B: | LoRA: |
+| vision | Field F1 (MC-OCR, test-clean 100 ảnh) | zero-shot: | LoRA: |
+| rag | Recall@5 (legal-qa test, 2.000 câu) | BM25: | Hybrid: |
+| rag | MRR@10 | BM25: | Hybrid: |
+| agent | Độ chính xác chọn tool (test, kèm ảnh) | | 99,5 (router từ khóa) |
+| serving | p50 / p95 độ trễ trên T4 (giây) | | |
+
+Bản hiện tại là **bản tối thiểu**. Chưa làm:
+- ablation cần train lại (độ phân giải, rank LoRA, đa tác vụ với nhãn MC-OCR);
+- RAGAS cho chất lượng câu trả lời;
+- vLLM và đo throughput khi nhiều người dùng đồng thời.
 
 Chi tiết và ablation xem README trong từng module ở `src/`.

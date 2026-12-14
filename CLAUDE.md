@@ -49,7 +49,7 @@ Gồm 5 module: vision (receipt VQA), RAG, agent, evaluation, serving.
 
 ## Tech stack
 Python 3.11, uv, PyTorch, transformers, peft, datasets,
-sentence-transformers (bge-m3), rank_bm25, faiss-cpu, langgraph,
+sentence-transformers (bge-m3), BM25 (scipy sparse), faiss-cpu, langgraph,
 ragas, vllm, fastapi, pytest.
 
 ## Quy ước

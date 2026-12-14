@@ -1,0 +1,17 @@
+# API FastAPI (src/serving/app.py): agent = router + VLM (Qwen2-VL + LoRA) + RAG.
+# Máy không có GPU: VLM tắt, chỉ chạy tra cứu quy định (RAG) + câu trả lời theo mẫu.
+rag:
+  config: configs/rag.yaml        # index_dir, embed_model lấy từ đây
+  k: 3
+  mode: hybrid                    # bm25 nếu chưa có embeddings.npy
+vlm:
+  enabled: auto                   # auto = bật khi có CUDA
+  base: Qwen/Qwen2-VL-2B-Instruct
+  adapter: models/vision_lora_v1/final   # null = zero-shot
+  dtype: float16
+  min_pixels: 200704
+  max_pixels: 1003520
+  max_new_tokens: 64
+llm:
+  use_vlm_as_llm: true            # tổng hợp câu trả lời bằng chính Qwen2-VL; false = theo mẫu
+  max_new_tokens: 256

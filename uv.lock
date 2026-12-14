@@ -1,5 +1,5 @@
 version = 1
-revision = 3
+revision = 5
 requires-python = "==3.11.*"
 resolution-markers = [
     "platform_machine == 's390x' and sys_platform == 'darwin'",
@@ -2668,18 +2668,6 @@ wheels = [
 ]
 
 [[package]]
-name = "rank-bm25"
-version = "0.2.2"
-source = { registry = "https://pypi.org/simple" }
-dependencies = [
-    { name = "numpy" },
-]
-sdist = { url = "https://files.pythonhosted.org/packages/fc/0a/f9579384aa017d8b4c15613f86954b92a95a93d641cc849182467cf0bb3b/rank_bm25-0.2.2.tar.gz", hash = "sha256:096ccef76f8188563419aaf384a02f0ea459503fdf77901378d4fd9d87e5e51d", size = 8347, upload-time = "2022-02-16T12:10:52.196Z" }
-wheels = [
-    { url = "https://files.pythonhosted.org/packages/2a/21/f691fb2613100a62b3fa91e9988c991e9ca5b89ea31c0d3152a3210344f9/rank_bm25-0.2.2-py3-none-any.whl", hash = "sha256:7bd4a95571adadfc271746fa146a4bcfd89c0cf731e49c3d1ad863290adbe8ae", size = 8584, upload-time = "2022-02-16T12:10:50.626Z" },
-]
-
-[[package]]
 name = "referencing"
 version = "0.37.0"
 source = { registry = "https://pypi.org/simple" }
@@ -3456,8 +3444,9 @@ local = [
     { name = "langgraph" },
     { name = "peft" },
     { name = "pillow" },
+    { name = "python-multipart" },
     { name = "ragas" },
-    { name = "rank-bm25" },
+    { name = "scipy" },
     { name = "sentence-transformers" },
     { name = "torch" },
     { name = "transformers" },
@@ -3465,11 +3454,12 @@ local = [
 ]
 rag = [
     { name = "faiss-cpu" },
-    { name = "rank-bm25" },
+    { name = "scipy" },
     { name = "sentence-transformers" },
 ]
 serve = [
     { name = "fastapi" },
+    { name = "python-multipart" },
     { name = "uvicorn", extra = ["standard"] },
     { name = "vllm", marker = "sys_platform == 'linux'" },
 ]
@@ -3502,9 +3492,11 @@ requires-dist = [
     { name = "pillow", marker = "extra == 'vision'", specifier = ">=10.0" },
     { name = "pydantic", specifier = ">=2.7" },
     { name = "python-dotenv", specifier = ">=1.0" },
+    { name = "python-multipart", marker = "extra == 'local'", specifier = ">=0.0.9" },
+    { name = "python-multipart", marker = "extra == 'serve'", specifier = ">=0.0.9" },
     { name = "pyyaml", specifier = ">=6.0" },
     { name = "ragas", marker = "extra == 'eval'", specifier = ">=0.2" },
-    { name = "rank-bm25", marker = "extra == 'rag'", specifier = ">=0.2.2" },
+    { name = "scipy", marker = "extra == 'rag'", specifier = ">=1.11" },
     { name = "sentence-transformers", marker = "extra == 'rag'", specifier = ">=3.0" },
     { name = "torch", marker = "extra == 'vision'", specifier = ">=2.3" },
     { name = "transformers", marker = "extra == 'vision'", specifier = ">=4.44" },

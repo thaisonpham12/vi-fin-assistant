@@ -26,7 +26,7 @@ vision = [
 # Hybrid retrieval: BM25 + bge-m3 + FAISS
 rag = [
     "sentence-transformers>=3.0",
-    "rank-bm25>=0.2.2",
+    "scipy>=1.11",  # BM25 dạng ma trận thưa (rag.retriever)
     "faiss-cpu>=1.8",
 ]
 # Agent orchestration
@@ -40,11 +40,17 @@ eval = [
 # Serving: fastapi chạy mọi nơi; vllm chỉ cài trên Linux (Kaggle/Colab/WSL2)
 serve = [
     "fastapi>=0.111",
+    "python-multipart>=0.0.9",  # nhận ảnh upload ở /chat
     "uvicorn[standard]>=0.30",
     "vllm>=0.6; sys_platform == 'linux'",
 ]
 # Mọi thứ chạy được trên máy Windows/CPU local
-local = ["vi-fin-assistant[vision,rag,agent,eval]", "fastapi>=0.111", "uvicorn[standard]>=0.30"]
+local = [
+    "vi-fin-assistant[vision,rag,agent,eval]",
+    "fastapi>=0.111",
+    "python-multipart>=0.0.9",
+    "uvicorn[standard]>=0.30",
+]
 
 [dependency-groups]
 dev = [

@@ -1,0 +1,27 @@
+# RAG trên thangvip/vietnamese-legal-qa: chia đoạn, tập đánh giá cố định, index, đánh giá.
+experiment: rag_v1
+seed: 42
+dataset_dir: data/legal_qa              # scripts/download_data.py --only legal_qa
+
+chunk:
+  max_chars: 1200                       # ~300–400 token bge-m3
+
+eval_set:
+  n_dev: 500                            # chọn tham số (rrf_k, candidates)
+  n_test: 2000                          # chỉ báo cáo
+  out: data/processed/legal_qa_eval_v1.jsonl   # suy ra từ dataset -> không commit
+  sha256: 07d688a9ddf95627cb2cdae9841c28a396967bf5f8ae7657ee3c9c5d1ea942a6  # kiểm chứng tái tạo
+
+index:
+  dir: data/processed/rag_index_v1      # chunks.jsonl + embeddings.npy (không commit)
+  chunks_sha256: 11ec3b79151c0e4e8d696931f46d9f55aa669a9e066ff702bf1686f7a5898146
+  embed_model: BAAI/bge-m3
+  max_seq_length: 512
+  batch_size: 16
+
+retrieval:
+  rrf_k: 60
+  candidates: 100
+  ks: [1, 5, 10]
+
+results_dir: results/rag_v1

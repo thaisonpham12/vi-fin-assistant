@@ -1,20 +1,59 @@
-"""Smoke test cho agent module."""
+"""Test agent: router và đồ thị LangGraph với backend giả (câu hỏi tự đặt)."""
 
 import pytest
 
-from agent import AgentState, build_agent
-from agent.tools import ask_receipt, search_regulations
+from agent import build_agent
+from agent.router import RECEIPT, REGULATION, route
+from agent.tools import Tools
+from rag import Document
 
 
-def test_agent_state_is_typed_dict() -> None:
-    state: AgentState = {"messages": [], "answer": None}
-    assert state["messages"] == []
+class FakeVQA:
+    def answer(self, image, question):  # noqa: ANN001, ANN201
+        return "90.000"
+
+
+class FakeRetriever:
+    def retrieve(self, query, k=5):  # noqa: ANN001, ANN201
+        meta = {"article_id": 7, "doc_name": "Luật Thử"}
+        return [Document("1", "Luật Thử\nĐiều 9. Nội dung thử.", meta, 1.0)][:k]
 
 
 @pytest.mark.parametrize(
-    ("fn", "args"),
-    [(build_agent, ()), (ask_receipt, (None, "q")), (search_regulations, ("q",))],
+    ("question", "has_image", "expected"),
+    [
+        ("Món thử nghiệm XYZ trong ảnh giá mấy đồng vậy?", True, [RECEIPT]),
+        ("Theo Điều 5 Luật Thử, ai chịu trách nhiệm?", True, [REGULATION]),
+        ("Hóa đơn này có đúng quy định về thuế không?", True, [RECEIPT, REGULATION]),
+        ("Hóa đơn này có đúng quy định về thuế không?", False, [REGULATION]),
+        ("Món thử nghiệm XYZ trong ảnh giá mấy đồng vậy?", False, [REGULATION]),
+    ],
 )
-def test_stubs_raise(fn, args) -> None:
-    with pytest.raises(NotImplementedError):
-        fn(*args)
+def test_route(question: str, has_image: bool, expected: list[str]) -> None:
+    assert route(question, has_image) == expected
+
+
+def test_agent_both_tools_template_answer() -> None:
+    agent = build_agent(Tools(vqa=FakeVQA(), retriever=FakeRetriever()))
+    out = agent.invoke({"question": "Hóa đơn này có đúng quy định không?", "image": object()})
+    assert out["plan"] == [RECEIPT, REGULATION]
+    assert "90.000" in out["answer"] and "Luật Thử" in out["answer"]
+
+
+def test_agent_uses_llm_with_tool_context() -> None:
+    seen = {}
+
+    def llm(prompt: str) -> str:
+        seen["prompt"] = prompt
+        return " Trả lời. "
+
+    agent = build_agent(Tools(retriever=FakeRetriever()), llm=llm)
+    out = agent.invoke({"question": "Theo luật, phải làm gì?"})
+    assert out["answer"] == "Trả lời."
+    assert "Điều 9" in seen["prompt"]
+
+
+def test_agent_reports_tool_error() -> None:
+    agent = build_agent(Tools(retriever=FakeRetriever()))  # không có VLM
+    out = agent.invoke({"question": "Tổng tiền là bao nhiêu?", "image": object()})
+    assert out["errors"] and "VLM" in out["answer"]
