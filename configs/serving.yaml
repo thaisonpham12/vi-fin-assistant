@@ -15,3 +15,6 @@ vlm:
 llm:
   use_vlm_as_llm: true            # tổng hợp câu trả lời bằng chính Qwen2-VL; false = theo mẫu
   max_new_tokens: 256
+  synthesize_receipt_only: false  # câu hỏi chỉ về hóa đơn: trả thẳng đáp án VLM (nhanh hơn)
+chat:                             # giao diện Gradio (src/serving/chat_ui.py)
+  max_history_turns: 6            # số lượt giữ lại trong một hội thoại

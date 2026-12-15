@@ -145,7 +145,7 @@ Các cell (sau cell clone/pull):
   `vision_lora_v1/last` vào `/kaggle/working/vision_lora_v1/`, rồi chạy lại lệnh train.
 - OOM: giảm `max_turns` (vd 4) hoặc bật `load_in_4bit` trong config.
 
-## Phiên đánh giá cuối trên Kaggle (khoảng 2 giờ GPU)
+## Phiên đánh giá cuối trên Kaggle (khoảng 3 giờ GPU)
 Cấu hình chạy test được **chốt trước khi xem kết quả LoRA trên dev**, để test không bị dùng
 để chọn: adapter `final/`, 1 MP, prompt mặc định, không hậu xử lý câu trả lời. Zero-shot chạy
 cùng 1 MP để so sánh cùng điều kiện. Câu hỏi trường (`FIELD_QUESTIONS`) giữ nguyên, không chỉnh
@@ -167,7 +167,7 @@ Chuẩn bị:
 import glob; ADAPTER = glob.glob("/kaggle/input/**/vision_lora_v1/final", recursive=True)[0]; print(ADAPTER)
 # 1. LoRA trên 100 ảnh dev (so với zero-shot cùng 100 ảnh)
 !python scripts/run_zero_shot.py --data-root /kaggle/input --adapter $ADAPTER --batch-size 16 --pred-dir /kaggle/working/preds
-# 2. Test ReceiptVQA, cả 950 ảnh: zero-shot 1 MP và LoRA
+# 2. Test ReceiptVQA, cả 950 ảnh (~6.500 câu): zero-shot 1 MP và LoRA, mỗi lệnh ~1 giờ trên T4 x2
 !python scripts/run_zero_shot.py --data-root /kaggle/input --split test --allow-test --limit-images 0 --max-pixels 1003520 --batch-size 16 --pred-dir /kaggle/working/preds
 !python scripts/run_zero_shot.py --data-root /kaggle/input --adapter $ADAPTER --split test --allow-test --limit-images 0 --batch-size 16 --pred-dir /kaggle/working/preds
 # 3. Field F1 trên nhãn MC-OCR (dev + test, full + clean)

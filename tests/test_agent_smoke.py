@@ -3,6 +3,7 @@
 import pytest
 
 from agent import build_agent
+from agent.graph import contextual_query
 from agent.router import RECEIPT, REGULATION, route
 from agent.tools import Tools
 from rag import Document
@@ -57,3 +58,39 @@ def test_agent_reports_tool_error() -> None:
     agent = build_agent(Tools(retriever=FakeRetriever()))  # không có VLM
     out = agent.invoke({"question": "Tổng tiền là bao nhiêu?", "image": object()})
     assert out["errors"] and "VLM" in out["answer"]
+
+
+def test_contextual_query_follow_up() -> None:
+    hist = [("Theo Luật Thử, vượt đèn đỏ bị phạt bao nhiêu?", "…")]
+    assert contextual_query("còn đi sai làn thì sao?", hist).startswith("Theo Luật Thử")
+    assert contextual_query("Mức phạt nồng độ cồn là bao nhiêu?", hist).startswith("Mức phạt")
+    assert contextual_query("còn đi sai làn thì sao?", []) == "còn đi sai làn thì sao?"
+
+
+def test_follow_up_uses_previous_question_for_retrieval_and_prompt() -> None:
+    seen = {}
+
+    class SpyRetriever(FakeRetriever):
+        def retrieve(self, query, k=5):  # noqa: ANN001, ANN201
+            seen["query"] = query
+            return super().retrieve(query, k)
+
+    def llm(prompt: str) -> str:
+        seen["prompt"] = prompt
+        return "ok"
+
+    agent = build_agent(Tools(retriever=SpyRetriever()), llm=llm)
+    hist = [("Theo luật, doanh nghiệp thử phải nộp hồ sơ gì?", "Hồ sơ gồm A và B.")]
+    out = agent.invoke({"question": "còn thời hạn thì sao?", "history": hist})
+    assert out["plan"] == [REGULATION]
+    assert "doanh nghiệp thử" in seen["query"]
+    assert "Hồ sơ gồm A và B." in seen["prompt"]
+
+
+def test_receipt_only_skips_llm_when_configured() -> None:
+    calls = []
+    agent = build_agent(
+        Tools(vqa=FakeVQA()), llm=lambda p: calls.append(p) or "x", synthesize_receipt_only=False
+    )
+    out = agent.invoke({"question": "Món thử nghiệm XYZ trong ảnh giá mấy đồng vậy?", "image": 1})
+    assert out["answer"] == "Theo hóa đơn: 90.000" and not calls

@@ -9,7 +9,7 @@ from __future__ import annotations
 import re
 import unicodedata
 
-__all__ = ["RECEIPT", "REGULATION", "route"]
+__all__ = ["RECEIPT", "REGULATION", "mentions_receipt", "route"]
 
 RECEIPT = "ask_receipt"
 REGULATION = "search_regulations"
@@ -31,6 +31,11 @@ _THIS_RECEIPT_RE = re.compile(
 )
 
 
+def mentions_receipt(question: str) -> bool:
+    """Câu hỏi nhắc rõ tới hóa đơn/ảnh người dùng đang gửi ("hóa đơn này", "tôi đã mua")."""
+    return bool(_THIS_RECEIPT_RE.search(unicodedata.normalize("NFC", question)))
+
+
 def route(question: str, has_image: bool) -> list[str]:
     """Danh sách tool cần gọi theo thứ tự.
 
@@ -40,7 +45,7 @@ def route(question: str, has_image: bool) -> list[str]:
     """
     q = unicodedata.normalize("NFC", question)
     legal = bool(_LEGAL_RE.search(q))
-    receipt = has_image and bool(_THIS_RECEIPT_RE.search(q))
+    receipt = has_image and mentions_receipt(q)
     if legal:
         return [RECEIPT, REGULATION] if receipt else [REGULATION]
     return [RECEIPT] if has_image else [REGULATION]

@@ -16,6 +16,14 @@
   luật. LLM là chính Qwen2-VL-2B (đã gộp LoRA) gọi ở chế độ văn bản, nên một mô hình trên T4 dùng
   cho cả hai việc. Không có GPU thì ghép câu trả lời theo mẫu, kèm đoạn luật liên quan nhất.
 
+## Hội thoại nhiều lượt
+- `history` (các lượt hỏi–đáp trước) đi vào state.
+- Câu hỏi nối tiếp (mở đầu bằng "còn/vậy/thế/thì/nếu vậy…" hoặc kết thúc bằng "thì sao") được
+  ghép sau câu hỏi trước của người dùng (`contextual_query`). Câu ghép này dùng để chọn tool và
+  tra luật; VLM vẫn nhận nguyên câu hỏi hiện tại.
+- LLM tổng hợp thấy 3 lượt gần nhất.
+- Router và metric bên dưới không đổi: câu hỏi không nối tiếp đi qua đúng đường cũ.
+
 ## Metric: độ chính xác chọn tool
 Giả định người dùng **luôn gửi kèm ảnh hóa đơn**. Đây là trường hợp khó, vì router phải dựa vào
 câu hỏi. Câu hỏi ReceiptVQA phải chỉ gọi `ask_receipt`; câu hỏi legal-qa (tập đánh giá RAG) phải

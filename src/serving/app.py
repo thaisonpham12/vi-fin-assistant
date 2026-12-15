@@ -82,13 +82,27 @@ def build_default_agent(
         "vlm": vqa is not None,
         "llm": llm is not None,
     }
-    return build_agent(Tools(vqa=vqa, retriever=retriever), llm=llm, k=cfg["rag"]["k"]), info
+    agent = build_agent(
+        Tools(vqa=vqa, retriever=retriever),
+        llm=llm,
+        k=cfg["rag"]["k"],
+        synthesize_receipt_only=cfg["llm"].get("synthesize_receipt_only", True),
+    )
+    return agent, info
 
 
-def run_agent(agent: Any, question: str, image: Any = None) -> dict[str, Any]:
-    """Gọi agent, trả JSON gọn: câu trả lời, tool đã gọi, nguồn trích dẫn, thời gian."""
+def run_agent(
+    agent: Any,
+    question: str,
+    image: Any = None,
+    history: list[tuple[str, str]] | None = None,
+) -> dict[str, Any]:
+    """Gọi agent, trả JSON gọn: câu trả lời, tool đã gọi, nguồn trích dẫn, thời gian.
+
+    `history`: các lượt (hỏi, đáp) trước trong cùng hội thoại.
+    """
     t0 = time.perf_counter()
-    state = agent.invoke({"question": question, "image": image})
+    state = agent.invoke({"question": question, "image": image, "history": history or []})
     return {
         "answer": state.get("answer", ""),
         "tools": state.get("plan", []),

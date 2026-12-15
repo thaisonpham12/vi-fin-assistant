@@ -42,6 +42,7 @@ serve = [
     "fastapi>=0.111",
     "python-multipart>=0.0.9",  # nhận ảnh upload ở /chat
     "uvicorn[standard]>=0.30",
+    "gradio>=5.0",  # giao diện chatbot (src/serving/chat_ui.py)
     "vllm>=0.6; sys_platform == 'linux'",
 ]
 # Mọi thứ chạy được trên máy Windows/CPU local
@@ -50,6 +51,7 @@ local = [
     "fastapi>=0.111",
     "python-multipart>=0.0.9",
     "uvicorn[standard]>=0.30",
+    "gradio>=5.0",
 ]
 
 [dependency-groups]

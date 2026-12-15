@@ -1,20 +1,20 @@
 # Vietnamese Multimodal Financial Assistant
 
 Trợ lý tài chính tiếng Việt đa phương thức: đọc ảnh hóa đơn, tra cứu văn bản pháp lý (RAG),
-điều phối bằng agent và phục vụ qua API.
+điều phối bằng agent, phục vụ qua API và chatbot Gradio.
 
 ## Kiến trúc
 
 ```mermaid
 flowchart LR
-    U[Người dùng] -->|câu hỏi + ảnh hóa đơn| API[serving<br/>FastAPI]
+    U[Người dùng] -->|câu hỏi + ảnh hóa đơn| API[serving<br/>FastAPI · chatbot Gradio]
     API --> AG[agent<br/>LangGraph router]
     AG -->|ảnh + câu hỏi| VI[vision<br/>VLM + LoRA<br/>receipt VQA]
     AG -->|truy vấn| RAG[rag<br/>BM25 + bge-m3 + FAISS]
     RAG --> KB[(Corpus pháp lý<br/>vietnamese-legal-qa)]
     VI --> AG
     RAG --> AG
-    AG -->|prompt| LLM[LLM<br/>vLLM]
+    AG -->|prompt| LLM[LLM tổng hợp<br/>Qwen2-VL chế độ văn bản]
     LLM --> AG
     AG --> API
     EV[eval<br/>Field F1 · Recall@k · RAGAS] -.đánh giá.-> VI
@@ -30,7 +30,7 @@ src/
   rag/       # hybrid retrieval
   agent/     # LangGraph orchestration + tools
   eval/      # metric
-  serving/   # FastAPI (+ vLLM trên Linux)
+  serving/   # FastAPI + chatbot Gradio
 configs/     # YAML cho mọi thí nghiệm
 scripts/     # download_data.py, ...
 notebooks/   # chỉ để khám phá
@@ -50,6 +50,15 @@ uv run ruff check .
 ```
 
 Trên Kaggle/Colab (Linux, GPU): `uv sync --extra vision --extra serve` (`serve` cài vLLM chỉ trên Linux).
+
+## Chatbot
+
+```powershell
+uv run python scripts/run_chat.py   # mở http://127.0.0.1:7860
+```
+Hỏi đáp nhiều lượt: tải ảnh hóa đơn một lần rồi hỏi tiếp, hoặc hỏi về quy định pháp luật; câu
+hỏi nối tiếp ("còn … thì sao?") được hiểu theo câu trước. Máy không GPU chỉ tra luật được; chạy
+đầy đủ (có đọc hóa đơn) trên Kaggle: xem [src/serving/README.md](src/serving/README.md).
 
 ## Dữ liệu
 
